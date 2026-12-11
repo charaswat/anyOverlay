@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wormhole Stagnation - Metric Tensor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0f1116;
+            color: #e6edf3;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 14px 18px;
+        }
+
+        .sensor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #262c36;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-tag {
+            background: rgba(255, 64, 129, 0.16);
+            border: 1px solid #ff4081;
+            color: #ff80ab;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.6px;
+        }
+
+        .sensor-header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #58a6ff;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-pill {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 14px;
+            background: #1b222c;
+            border: 1px solid #30363d;
+            color: #8b949e;
+        }
+
+        .status-pill.ok {
+            color: #7ee787;
+            border-color: #2ea043;
+            background: rgba(46, 160, 67, 0.12);
+        }
+
+        .status-pill.busy {
+            color: #f2cc60;
+            border-color: #d29922;
+        }
+
+        .status-pill.err {
+            color: #ff7b72;
+            border-color: #f85149;
+        }
+
+        .control-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .ctrl-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ctrl-group label {
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .ctrl-group input,
+        .ctrl-group select,
+        .mini-select {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: #e6edf3;
+            border-radius: 5px;
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+
+        .coord-inputs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .coord-inputs input {
+            width: 105px;
+        }
+
+        .segmented {
+            display: inline-flex;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .segmented button {
+            background: #0d1117;
+            border: none;
+            border-right: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .segmented button:last-child {
+            border-right: none;
+        }
+
+        .segmented button.active {
+            background: #1f6feb;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #238636;
+            border: 1px solid #2ea043;
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background: #2ea043;
+        }
+
+        .btn-secondary {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            border-color: #58a6ff;
+            color: #fff;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 10px;
+        }
+
+        .kpi-card {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .kpi-card.highlight {
+            border-color: #ff4081;
+            background: linear-gradient(135deg, rgba(255, 64, 129, 0.12), #161b22);
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            color: #8b949e;
+            margin-bottom: 4px;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #f0f6fc;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            color: #79c0ff;
+            margin-top: 3px;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 12px;
+            flex: 1;
+        }
+
+        @media (max-width: 980px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .panel-header h2 {
+            font-size: 14px;
+            color: #c9d1d9;
+        }
+
+        .meta-text {
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .tensor-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .tensor-table th,
+        .tensor-table td {
+            padding: 7px 8px;
+            border-bottom: 1px solid #262c36;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .tensor-table th:first-child,
+        .tensor-table td:first-child,
+        .tensor-table th:nth-child(2),
+        .tensor-table td:nth-child(2) {
+            text-align: left;
+        }
+
+        .tensor-table th {
+            color: #8b949e;
+            font-weight: 600;
+            background: #0d1117;
+        }
+
+        .tensor-table tr.throat-row {
+            background: rgba(255, 64, 129, 0.06);
+        }
+
+        .empty-row {
+            text-align: center !important;
+            color: #8b949e;
+            padding: 24px !important;
+        }
+
+        .matrix-visual-grid {
+            display: grid;
+            gap: 5px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .grid-cell {
+            background: #0d1117;
+            border: 1px dashed #00e5ff;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .grid-cell.throat {
+            border: 1.5px solid #ff4081;
+            background: rgba(255, 64, 129, 0.11);
+        }
+
+        .grid-cell.core {
+            box-shadow: inset 0 0 0 1.5px #ffd700;
+        }
+
+        .cell-spd {
+            font-weight: 700;
+            color: #f0f6fc;
+        }
+
+        .cell-dir {
+            font-size: 10px;
+            color: #79c0ff;
+        }
+
+        .legend-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .swatch {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        .swatch.throat {
+            background: rgba(255, 64, 129, 0.35);
+            border: 1px solid #ff4081;
+        }
+
+        .swatch.mouth {
+            background: rgba(0, 229, 255, 0.12);
+            border: 1px dashed #00e5ff;
+        }
+
+        .sensor-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #8b949e;
+            border-top: 1px solid #262c36;
+            padding-top: 8px;
+        }
+
+        .sensor-footer a {
+            color: #58a6ff;
+            text-decoration: none;
+        }
+        .tensor3d-panel {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: 0.85fr 1.1fr 1.25fr;
+            gap: 12px;
+        }
+        .tensor3d-verdict-row {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: #0d1117;
+            border-left: 3px solid #ff4081;
+            border-radius: 4px;
+            padding: 7px 12px;
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: #c9d1d9;
+        }
+        @media (max-width: 1120px) {
+            .tensor3d-panel { grid-template-columns: 1fr; }
+        }
+        .matrix3x3-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .m3-cell {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 4px;
+            padding: 6px;
+            text-align: center;
+        }
+        .m3-cell small {
+            display: block;
+            font-size: 10px;
+            color: #8b949e;
+        }
+        .m3-cell strong {
+            color: #79c0ff;
+        }
+        .inv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .inv-item {
+            background: #0d1117;
+            border: 1px solid #262c36;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+        .inv-item span {
+            display: block;
+            font-size: 10px;
+            color: #8b949e;
+        }
+        .inv-item strong {
+            color: #f0f6fc;
+            font-family: monospace;
+        }
+        .sci-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 980px) {
+            .sci-grid { grid-template-columns: 1fr; }
+        }
+        .canvas-3d-wrap {
+            position: relative;
+            background: radial-gradient(circle at 50% 45%, #161f2e 0%, #0a0d12 100%);
+            border: 1px solid #262c36;
+            border-radius: 6px;
+            overflow: hidden;
+            height: 320px;
+            cursor: grab;
+        }
+        .canvas-3d-wrap:active {
+            cursor: grabbing;
+        }
+        #wormhole3dCanvas,
+        #aglLayersCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .canvas-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 10px;
+            font-size: 10px;
+            color: #8b949e;
+            pointer-events: none;
+        }
+        .verdict-box {
+            background: #0d1117;
+            border-left: 3px solid #ff4081;
+            border-radius: 4px;
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.55;
+            color: #c9d1d9;
+        }
+        @media (min-width: 700px) {
+            body {
+                padding: 10px 128px 10px 14px !important;
+                gap: 8px !important;
+            }
+        }
+        .kpi-card { padding: 8px 10px !important; }
+        .kpi-value { font-size: 18px !important; }
+        .control-bar { padding: 8px 12px !important; gap: 8px !important; }
+        .panel { padding: 9px 11px !important; gap: 6px !important; }
+        .canvas-3d-wrap { height: 250px !important; }
+        .tensor3d-panel { padding: 9px 11px !important; gap: 10px !important; }
+        .tensor-table th, .tensor-table td { padding: 4px 6px !important; font-size: 11px !important; }
+        .workspace-grid { grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr) !important; gap: 10px !important; }
+        .matrix-visual-grid { max-width: 260px !important; gap: 4px !important; }
+        .grid-cell { padding: 2px !important; font-size: 10px !important; }
+        .windy-side-dock {
+            position: fixed;
+            top: 68px;
+            right: 12px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            width: 108px;
+            max-height: calc(100vh - 84px);
+            overflow-y: auto;
+            padding: 6px;
+            background: rgba(18, 23, 31, 0.94);
+            border: 1px solid #30363d;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px);
+        }
+        .windy-side-dock::-webkit-scrollbar { width: 4px; }
+        .windy-side-dock::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        @media (max-width: 699px) {
+            .windy-side-dock {
+                position: static;
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                max-height: none;
+            }
+        }
+        .dock-title {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #8b949e;
+            text-align: center;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #262c36;
+        }
+        .dock-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            padding: 5px 4px;
+            border-radius: 9px;
+            background: #0d1117;
+            border: 1px solid #262c36;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+        .dock-item:hover { border-color: #58a6ff; transform: translateX(-2px); }
+        .dock-item.selectable { cursor: pointer; }
+        .dock-item.active-pollutant {
+            border-color: #ffd700 !important;
+            background: rgba(255, 215, 0, 0.12) !important;
+            box-shadow: 0 0 8px rgba(255, 215, 0, 0.35);
+        }
+        .dock-icon { font-size: 15px; line-height: 1.1; }
+        .dock-name { font-size: 9.5px; color: #8b949e; font-weight: 600; }
+        .dock-val { font-size: 11px; font-weight: 700; color: #f0f6fc; font-family: monospace; }
+        .dock-item.lvl-good { border-color: #2ea043; background: rgba(46, 160, 67, 0.12); }
+        .dock-item.lvl-mod  { border-color: #d29922; background: rgba(210, 153, 34, 0.14); }
+        .dock-item.lvl-high { border-color: #f85149; background: rgba(248, 81, 73, 0.18); }
+        .dock-item.lvl-crit { border-color: #bc8cff; background: rgba(188, 140, 255, 0.20); }
+        .top-right-avatar {
+            position: fixed;
+            top: 10px;
+            right: 36px;
+            z-index: 1001;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #58a6ff;
+            box-shadow: 0 0 12px rgba(88, 166, 255, 0.55);
+            background: #0d1117;
+        }
+        @media (max-width: 699px) {
+            .top-right-avatar { position: static; width: 38px; height: 38px; }
+        }
+    </style>
+</head>
+<body>
+    <aside id="airTelemetryDock" class="windy-side-dock" title="ค่าเฉลี่ยรอบ Footprint (Open-Meteo Air Quality & GFS)">
+        <div class="dock-title">ค่าเฉลี่ยพื้นที่</div>
+        <div id="dockPm25" class="dock-item selectable active-pollutant" data-pollutant="pm25" title="คลิกเพื่อแสดงชั้นหมอก PM 2.5 ใน 3D"><span class="dock-icon">🌫️</span><span class="dock-name">PM 2.5</span><span class="dock-val">--</span></div>
+        <div id="dockPm10" class="dock-item selectable" data-pollutant="pm10" title="คลิกเพื่อแสดงชั้นหมอก PM 10 ใน 3D"><span class="dock-icon">💨</span><span class="dock-name">PM 10</span><span class="dock-val">--</span></div>
+        <div id="dockCo" class="dock-item selectable" data-pollutant="co" title="คลิกเพื่อแสดงชั้นหมอก CO ใน 3D"><span class="dock-icon">🏭</span><span class="dock-name">CO</span><span class="dock-val">--</span></div>
+        <div id="dockCo2" class="dock-item selectable" data-pollutant="co2" title="คลิกเพื่อแสดงชั้นหมอก CO₂ ใน 3D"><span class="dock-icon">🫧</span><span class="dock-name">CO₂</span><span class="dock-val">--</span></div>
+        <div id="dockNo2" class="dock-item selectable" data-pollutant="no2" title="คลิกเพื่อแสดงชั้นหมอก NO₂ ใน 3D"><span class="dock-icon">🧪</span><span class="dock-name">NO₂</span><span class="dock-val">--</span></div>
+        <div id="dockSo2" class="dock-item selectable" data-pollutant="so2" title="คลิกเพื่อแสดงชั้นหมอก SO₂ ใน 3D"><span class="dock-icon">🌋</span><span class="dock-name">SO₂</span><span class="dock-val">--</span></div>
+        <div id="dockO3" class="dock-item selectable" data-pollutant="o3" title="คลิกเพื่อแสดงชั้นหมอก O₃ ใน 3D"><span class="dock-icon">🛡️</span><span class="dock-name">O₃ (โอโซน)</span><span class="dock-val">--</span></div>
+        <div id="dockDust" class="dock-item selectable" data-pollutant="dust" title="คลิกเพื่อแสดงชั้นหมอก Dust ใน 3D"><span class="dock-icon">🏜️</span><span class="dock-name">Dust</span><span class="dock-val">--</span></div>
+        <div id="dockAod" class="dock-item"><span class="dock-icon">🔭</span><span class="dock-name">AOD</span><span class="dock-val">--</span></div>
+        <div id="dockUv" class="dock-item"><span class="dock-icon">☀️</span><span class="dock-name">UV Index</span><span class="dock-val">--</span></div>
+        <div id="dockTempBot" class="dock-item selectable" data-pollutant="temp" title="คลิกเพื่อแสดง Temperature Gradient (1 m → 1 km) ใน 3D"><span class="dock-icon">🌡️</span><span class="dock-name">Temp ล่าง</span><span class="dock-val">--</span></div>
+        <div id="dockTempMid" class="dock-item"><span class="dock-icon">❄️</span><span class="dock-name">Temp 500h</span><span class="dock-val">--</span></div>
+        <div id="dockTempTop" class="dock-item"><span class="dock-icon">🧊</span><span class="dock-name">Temp 200h</span><span class="dock-val">--</span></div>
+    </aside>
+    <header class="sensor-header">
+        <div class="header-left">
+            <span class="badge-tag">METRIC TENSOR</span>
+            <h1>Wormhole Stagnation Metric Tensor</h1>
+        </div>
+        <div class="header-right">
+            <span id="statusText" class="status-pill">พร้อมคำนวณ (Open-Meteo GFS)</span>
+            <button id="btnSyncFootprint" class="btn-secondary" title="ดึงพิกัดวงกลมล่าสุดที่วาดบนแผนที่">⌖ ดึงจาก Footprint ล่าสุด</button>
+            <img src="data:image/jpeg;base64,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" alt="Creator" class="top-right-avatar">
+        </div>
+    </header>
+
+    <section class="control-bar">
+        <div class="ctrl-group">
+            <label>ขนาดเมทริกซ์ (S / M / L)</label>
+            <div class="segmented" id="sizeSelector">
+                <button type="button" data-size="S">S (3×3 · 23 โหนด)</button>
+                <button type="button" data-size="M" class="active">M (5×5 · 95 โหนด)</button>
+                <button type="button" data-size="L">L (7×7 · 223 โหนด)</button>
+            </div>
+        </div>
+
+        <div class="ctrl-group">
+            <label>ปากหลุมล่าง</label>
+            <select id="bottomLevelSelect">
+                <option value="900" selected>900 hPa</option>
+                <option value="850">850 hPa</option>
+            </select>
+        </div>
+
+        <div class="ctrl-group">
+            <label>จุดศูนย์กลาง (Lat, Lon)</label>
+            <div class="coord-inputs">
+                <input type="number" id="inputLat" step="0.0001" value="13.5300">
+                <input type="number" id="inputLon" step="0.0001" value="100.2800">
+            </div>
+        </div>
+
+        <div class="ctrl-group">
+            <label>รัศมี Footprint (km)</label>
+            <input type="number" id="inputRadiusKm" step="1" min="2" max="1500" value="35">
+        </div>
+
+        <div class="ctrl-group">
+            <label>ชั่วโมงพยากรณ์</label>
+            <select id="forecastHourSelect">
+                <option value="0" selected>ปัจจุบัน (+0h)</option>
+                <option value="3">+3 ชั่วโมง</option>
+                <option value="6">+6 ชั่วโมง</option>
+                <option value="12">+12 ชั่วโมง</option>
+                <option value="24">+24 ชั่วโมง</option>
+            </select>
+        </div>
+
+        <button id="btnCompute" class="btn-primary">⚡ คำนวณ Wormhole Tensor</button>
+    </section>
+
+    <section class="kpi-grid">
+        <div class="kpi-card highlight">
+            <div class="kpi-label">Wormhole Stagnation Index</div>
+            <div id="kpiStagnation" class="kpi-value">--%</div>
+            <div id="kpiStagnationNote" class="kpi-sub">รอข้อมูล GFS</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Core Wind (Throat Mean)</div>
+            <div id="kpiCoreWind" class="kpi-value">-- km/h</div>
+            <div id="kpiThroatShear" class="kpi-sub">Vertical Shear: --</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Bottom Convergence (D)</div>
+            <div id="kpiBottomDiv" class="kpi-value">--</div>
+            <div class="kpi-sub">ค่าลบ (-) = อากาศลู่เข้าปากหลุมล่าง</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Top Divergence (200 hPa)</div>
+            <div id="kpiTopDiv" class="kpi-value">--</div>
+            <div class="kpi-sub">ค่าบวก (+) = ระบายออกด้านบน</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Metric Tensor det(G) Core</div>
+            <div id="kpiDetG" class="kpi-value">--</div>
+            <div id="kpiEigen" class="kpi-sub">λ₁ / λ₂: --</div>
+        </div>
+    </section>
+
+    <section class="tensor3d-panel">
+        <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>3D Metric Tensor G = JᵀJ (×10⁻¹⁰ s⁻²)</h2>
+                <span id="tensor3dDim" class="meta-text">T[z][y][x]</span>
+            </div>
+            <div id="matrixG3DBox" class="matrix3x3-box">
+                <div class="m3-cell"><small>Gxx</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gxy</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gxz</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gyx</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gyy</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gyz</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gzx</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gzy</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gzz</small><strong>--</strong></div>
+            </div>
+        </div>
+        <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>Invariants (I₁, I₂, I₃) &amp; Q-Criterion</h2>
+                <span class="meta-text">S = ½(J+Jᵀ) · Ω = ½(J−Jᵀ)</span>
+            </div>
+            <div class="inv-grid">
+                <div class="inv-item"><span>Eigenvalues (λ₁, λ₂, λ₃) ×10⁻¹⁰</span><strong id="invEigen3D">--</strong></div>
+                <div class="inv-item"><span>Invariants (I₁, I₂, I₃ = det G)</span><strong id="invI123">--</strong></div>
+                <div class="inv-item"><span>3D Q-Criterion ½(‖Ω‖² − ‖S‖²)</span><strong id="invQCriterion">--</strong></div>
+                <div class="inv-item"><span>3D Vorticity ω &amp; Helicity</span><strong id="invOmegaHel">--</strong></div>
+            </div>
+        </div>
+        <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>Atmospheric Dynamics (FTLE, Ri &amp; PV)</h2>
+                <span class="meta-text">Coriolis f = 2Ω sin(φ)</span>
+            </div>
+            <div class="inv-grid">
+                <div class="inv-item"><span>3D FTLE / Stretching (LCS)</span><strong id="sciFtle">--</strong></div>
+                <div class="inv-item"><span>Richardson Number (Ri)</span><strong id="sciRi">--</strong></div>
+                <div class="inv-item"><span>Static Stability (N²) &amp; θ-Lid</span><strong id="sciN2">--</strong></div>
+                <div class="inv-item"><span>Ertel Potential Vorticity (PV)</span><strong id="sciPV">--</strong></div>
+            </div>
+        </div>
+        <div id="sciVerdictBox" class="tensor3d-verdict-row">
+            กด "⚡ คำนวณ Wormhole Tensor" เพื่อวิเคราะห์พลศาสตร์ 3 มิติจากข้อมูล GFS จริง
+        </div>
+    </section>
+
+    <section class="sci-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>3D Wormhole Tensor Cube &amp; Principal Strain Ellipsoid</h2>
+                <span id="canvas3dLabel" class="meta-text">ลากเมาส์เพื่อหมุน 3 มิติ</span>
+            </div>
+            <div class="canvas-3d-wrap">
+                <canvas id="wormhole3dCanvas"></canvas>
+                <span class="canvas-hint" style="left:10px; right:auto; display:flex; gap:10px; align-items:center;">
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5722;box-shadow:0 0 6px #ff5722;"></i> Updraft</span>
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00e5ff;box-shadow:0 0 6px #00e5ff;"></i> Downdraft</span>
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd700;box-shadow:0 0 6px #ffd700;"></i> Stagnation Core</span>
+                </span>
+                <span class="canvas-hint">Drag to rotate · Scroll to zoom</span>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="aglWindowTitle">ชั้นบรรยากาศเหนือพื้นผิว: PM 2.5 &amp; Thermal (+1 m → +1 km)</h2>
+                <span id="aglWindowMeta" class="meta-text">คลิกเลือกสารจากแถบขวา</span>
+            </div>
+            <div class="canvas-3d-wrap" style="cursor:default;">
+                <canvas id="aglLayersCanvas"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <main class="workspace-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>โปรไฟล์รูหนอน 7 ชั้นความดัน (200 → 900/850 hPa)</h2>
+                <span id="metaTime" class="meta-text">--</span>
+            </div>
+            <div class="table-wrap">
+                <table class="tensor-table">
+                    <thead>
+                        <tr>
+                            <th>ระดับ (hPa)</th>
+                            <th>ส่วนของรูหนอน</th>
+                            <th>ความเร็วเฉลี่ย (km/h)</th>
+                            <th>ทิศลม</th>
+                            <th>Div D (×10⁻⁵ s⁻¹)</th>
+                            <th>Vort ζ (×10⁻⁵ s⁻¹)</th>
+                            <th>Deform S (×10⁻⁵ s⁻¹)</th>
+                            <th>det(G) (×10⁻¹⁰)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profileTableBody">
+                        <tr><td colspan="8" class="empty-row">กด "⚡ คำนวณ Wormhole Tensor" เพื่อดึงข้อมูลจริงจาก Open-Meteo GFS</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>ผังเมทริกซ์ปากหลุม &amp; คอคอด</h2>
+                <select id="gridLayerViewSelect" class="mini-select">
+                    <option value="bottom">ปากหลุมล่าง (900/850 hPa)</option>
+                    <option value="500" selected>คอคอดกลาง (500 hPa)</option>
+                    <option value="200">ปากหลุมบน (200 hPa)</option>
+                </select>
+            </div>
+            <div id="matrixVisualGrid" class="matrix-visual-grid"></div>
+            <div class="legend-row">
+                <span><i class="swatch throat"></i> คอคอดรูหนอน (Throat)</span>
+                <span><i class="swatch mouth"></i> ขอบปากหลุม (Mouth)</span>
+            </div>
+        </div>
+    </main>
+
+    <section class="panel" style="margin-top:0;">
+        <div class="panel-header">
+            <h2>แบบจำลองประมาณค่ามลพิษและก๊าซตามความสูงเหนือพื้น (Estimated AGL Profile: 1 m → 1 km)</h2>
+            <span id="terrainMeta" class="meta-text">Terrain Avg: -- m · Bottom AGL: -- m</span>
+        </div>
+        <div class="table-wrap">
+            <table class="tensor-table">
+                <thead>
+                    <tr>
+                        <th>ความสูงเหนือพื้น (AGL)</th>
+                        <th>PM 2.5 (µg/m³)</th>
+                        <th>PM 10 (µg/m³)</th>
+                        <th>CO (µg/m³)</th>
+                        <th>CO₂ (ppm)</th>
+                        <th>NO₂ (µg/m³)</th>
+                        <th>SO₂ (µg/m³)</th>
+                        <th>O₃ (µg/m³)</th>
+                        <th>Dust (µg/m³)</th>
+                        <th>Temp (°C)</th>
+                    </tr>
+                </thead>
+                <tbody id="aglProfileBody">
+                    <tr><td colspan="10" class="empty-row">กด "⚡ คำนวณ Wormhole Tensor" เพื่อคำนวณค่าประมาณ 1 m, 10 m, 50 m, 100 m, 300 m, 500 m, 1 km เหนือพื้นจริง</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer class="sensor-footer">
+        <span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (NOAA GFS · CC BY 4.0)</span>
+        <span id="apiStats">1 Batch Request / Run</span>
+    </footer>
+
+    <script>
+// ============================================================================
+// Wormhole Stagnation 3D Metric Tensor Engine (x, y, z) for S / M / L Cubes
+// - 3D Tensor Field T[z][y][x] with (u, v, w, T, theta, z)
+// - J_3D = dV_i/dx_j, Metric Tensor G = J^T J, Jacobi Eigenvalues (λ1, λ2, λ3)
+// - Q-Criterion, Helicity, FTLE (LCS), Brunt-Väisälä N^2, Richardson Ri, Ertel PV
+// - Interactive 3D Rotatable Wormhole Cube + Principal Strain Ellipsoid Canvas
+// ============================================================================
+
+const SIZE_SPECS = {
+    S: { gridSize: 3, throatRadius: 0, label: 'S (3×3 · 23 โหนด)' },
+    M: { gridSize: 5, throatRadius: 1, label: 'M (5×5 · 95 โหนด)' },
+    L: { gridSize: 7, throatRadius: 2, label: 'L (7×7 · 223 โหนด)' }
+};
+
+const THROAT_LEVELS = [700, 600, 500, 400, 300];
+const TOP_LEVEL = 200;
+const FOOTPRINT_STORAGE_KEY = 'eyes_of_cross_domain_last_footprint_v1';
+const OMEGA_EARTH = 7.2921159e-5; // rad/s
+const G_ACCEL = 9.80665;          // m/s^2
+const KAPPA = 0.2854;             // R / cp
+
+let currentSize = 'M';
+let activeZoomIdx = 6; // z0-z8 ซิงก์กับระดับซูมของ 6 Gaps
+let lastComputedResult = null;
+
+function inferZoomIdxFromRadiusKm(rKm) {
+    if (!Number.isFinite(rKm)) return 6;
+    if (rKm >= 1200) return 0;
+    if (rKm >= 700) return 1;
+    if (rKm >= 450) return 3;
+    if (rKm >= 180) return 4;
+    if (rKm >= 80) return 5;
+    if (rKm >= 30) return 6;
+    if (rKm >= 16) return 7;
+    return 8;
+}
+let selectedPollutant = 'pm25';
+let lastAglProfile = null;
+window.__wormholeTensor3D = null;
+
+// 3D Canvas camera state
+let camYaw = 0.62;
+let camPitch = 0.42;
+let camZoom = 1.0;
+
+const elStatus = document.getElementById('statusText');
+const elBottomLevel = document.getElementById('bottomLevelSelect');
+const elLat = document.getElementById('inputLat');
+const elLon = document.getElementById('inputLon');
+const elRadiusKm = document.getElementById('inputRadiusKm');
+const elHour = document.getElementById('forecastHourSelect');
+const elBtnCompute = document.getElementById('btnCompute');
+const elBtnSync = document.getElementById('btnSyncFootprint');
+const elGridViewSelect = document.getElementById('gridLayerViewSelect');
+const elTableBody = document.getElementById('profileTableBody');
+const elMatrixGrid = document.getElementById('matrixVisualGrid');
+const elMetaTime = document.getElementById('metaTime');
+const elApiStats = document.getElementById('apiStats');
+
+const kpiStagnation = document.getElementById('kpiStagnation');
+const kpiStagnationNote = document.getElementById('kpiStagnationNote');
+const kpiCoreWind = document.getElementById('kpiCoreWind');
+const kpiThroatShear = document.getElementById('kpiThroatShear');
+const kpiBottomDiv = document.getElementById('kpiBottomDiv');
+const kpiTopDiv = document.getElementById('kpiTopDiv');
+const kpiDetG = document.getElementById('kpiDetG');
+const kpiEigen = document.getElementById('kpiEigen');
+
+const elTensor3dDim = document.getElementById('tensor3dDim');
+const elMatrixG3DBox = document.getElementById('matrixG3DBox');
+const elInvEigen3D = document.getElementById('invEigen3D');
+const elInvI123 = document.getElementById('invI123');
+const elInvQCriterion = document.getElementById('invQCriterion');
+const elInvOmegaHel = document.getElementById('invOmegaHel');
+
+const elSciFtle = document.getElementById('sciFtle');
+const elSciRi = document.getElementById('sciRi');
+const elSciN2 = document.getElementById('sciN2');
+const elSciPV = document.getElementById('sciPV');
+const elSciVerdict = document.getElementById('sciVerdictBox');
+const canvas3d = document.getElementById('wormhole3dCanvas');
+const aglCanvas = document.getElementById('aglLayersCanvas');
+
+function setStatus(text, cls = '') {
+    elStatus.textContent = text;
+    elStatus.className = 'status-pill ' + cls;
+}
+
+// 1. สร้างพิกัดเมทริกซ์ (x, y) ขนาด N×N ตาม S / M / L
+function buildWormholeCoordinates(centerLat, centerLon, radiusMeters, sizeKey) {
+    const spec = SIZE_SPECS[sizeKey] || SIZE_SPECS.M;
+    const N = spec.gridSize;
+    const halfIdx = (N - 1) / 2;
+
+    // Dynamic Grid: ยิ่งระดับซูมลึก (z0 -> z8) หรือรัศมีเล็กลง ระยะกริดยิ่งละเอียดขึ้นตามสัดส่วนเดียวกับ 6 Gaps
+    const zScale = Math.max(10000, Math.min(2200000, radiusMeters));
+    const stepMeters = Math.max(zScale / Math.max(halfIdx + 0.2, 1), 1000);
+    const stepLat = stepMeters / 111320;
+    const cosLat = Math.max(Math.cos(centerLat * Math.PI / 180), 0.15);
+    const stepLon = stepMeters / (111320 * cosLat);
+
+    const points = [];
+    for (let yIdx = 0; yIdx < N; yIdx++) {
+        const dy = yIdx - halfIdx;
+        const lat = Number((centerLat + dy * stepLat).toFixed(4));
+        const yMeters = dy * stepMeters;
+        for (let xIdx = 0; xIdx < N; xIdx++) {
+            const dx = xIdx - halfIdx;
+            const lon = Number((centerLon + dx * stepLon).toFixed(4));
+            const xMeters = dx * stepMeters;
+            const isThroat = Math.abs(dy) <= spec.throatRadius && Math.abs(dx) <= spec.throatRadius;
+            const isCore = dx === 0 && dy === 0;
+            points.push({ xIdx, yIdx, dx, dy, xMeters, yMeters, lat, lon, isThroat, isCore });
+        }
+    }
+
+    activeZoomIdx = inferZoomIdxFromRadiusKm(radiusMeters / 1000);
+    return {
+        sizeKey,
+        N,
+        zoomIdx: activeZoomIdx,
+        centerLat,
+        centerLon,
+        stepMeters,
+        stepLat,
+        stepLon,
+        dxMeters: stepMeters,
+        dyMeters: stepMeters,
+        points
+    };
+}
+
+function windToUV(speedMs, dirDeg) {
+    if (typeof speedMs !== 'number' || typeof dirDeg !== 'number') {
+        return { u: 0, v: 0 };
+    }
+    const rad = (dirDeg * Math.PI) / 180;
+    return {
+        u: -speedMs * Math.sin(rad),
+        v: -speedMs * Math.cos(rad)
+    };
+}
+
+const MT_CACHE_TTL_MS = 30 * 60 * 1000; // แคชข้อมูล 48 ชม. ไว้ 30 นาที ลดการยิงซ้ำจนติด HTTP 429
+const MT_GFS_MEM_CACHE = new Map();
+const MT_AQ_MEM_CACHE = new Map();
+
+async function fetchWith429Retry(url, label = 'Open-Meteo') {
+    const delays = [1500, 3000];
+    let res = await fetch(url);
+    for (let i = 0; res.status === 429 && i < delays.length; i++) {
+        if (typeof setStatus === 'function') {
+            setStatus('loading', `รอโควต้า ${label} (${i + 1}/${delays.length})...`);
+        }
+        await new Promise(r => setTimeout(r, delays[i]));
+        res = await fetch(url);
+    }
+    return res;
+}
+
+function readMtCache(memMap, lsPrefix, key, allowStale = false) {
+    const now = Date.now();
+    const mem = memMap.get(key);
+    if (mem && (allowStale || (now - mem.ts) < MT_CACHE_TTL_MS)) return mem.data;
+    try {
+        const raw = localStorage.getItem(lsPrefix + key);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.data && (allowStale || (now - (parsed.ts || 0)) < MT_CACHE_TTL_MS)) {
+                memMap.set(key, parsed);
+                return parsed.data;
+            }
+        }
+    } catch (_) {}
+    return null;
+}
+
+function writeMtCache(memMap, lsPrefix, key, data) {
+    const entry = { ts: Date.now(), data };
+    memMap.set(key, entry);
+    try {
+        localStorage.setItem(lsPrefix + key, JSON.stringify(entry));
+    } catch (_) {
+        // ถ้า localStorage เต็ม ล้างเฉพาะแคช mt_ เก่าแล้วลองใหม่
+        try {
+            Object.keys(localStorage).filter(k => k.startsWith('mt_')).forEach(k => localStorage.removeItem(k));
+            localStorage.setItem(lsPrefix + key, JSON.stringify(entry));
+        } catch (__) {}
+    }
+}
+
+// 2. ยิง Open-Meteo GFS แบบ Batch 1 Call (wind_speed, wind_direction, geopotential_height, temperature)
+async function fetchOpenMeteoBatch(grid, bottomLevel, hourOffset) {
+    const levelsAsc = [bottomLevel, ...THROAT_LEVELS, TOP_LEVEL];
+    const vars = [];
+    levelsAsc.forEach(lvl => {
+        vars.push(
+            `wind_speed_${lvl}hPa`,
+            `wind_direction_${lvl}hPa`,
+            `geopotential_height_${lvl}hPa`,
+            `temperature_${lvl}hPa`
+        );
+    });
+    vars.push('temperature_2m');
+
+    const cLat = (grid.centerLat ?? grid.points[0]?.lat ?? 0).toFixed(2);
+    const cLon = (grid.centerLon ?? grid.points[0]?.lon ?? 0).toFixed(2);
+    const cacheKey = `${cLat}_${cLon}_${grid.points.length}_${bottomLevel}_full`;
+
+    let list = readMtCache(MT_GFS_MEM_CACHE, 'mt_gfs_', cacheKey, false);
+    if (!list) {
+        const lats = grid.points.map(p => p.lat).join(',');
+        const lons = grid.points.map(p => p.lon).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}`
+            + `&hourly=${vars.join(',')}`
+            + `&models=gfs_seamless&wind_speed_unit=ms&forecast_days=2&timezone=Asia%2FBangkok`;
+
+        const res = await fetchWith429Retry(url, 'Open-Meteo GFS');
+        if (!res.ok) {
+            const stale = readMtCache(MT_GFS_MEM_CACHE, 'mt_gfs_', cacheKey, true);
+            if (stale) {
+                list = stale;
+            } else {
+                throw new Error(`Open-Meteo HTTP ${res.status}`);
+            }
+        } else {
+            const json = await res.json();
+            list = Array.isArray(json) ? json : [json];
+            if (list.length !== grid.points.length) {
+                throw new Error(`ได้รับพิกัด ${list.length} จากที่ขอ ${grid.points.length} จุด`);
+            }
+            writeMtCache(MT_GFS_MEM_CACHE, 'mt_gfs_', cacheKey, list);
+        }
+    }
+
+    const times = list[0]?.hourly?.time || [];
+    const nowMs = Date.now() + hourOffset * 3600 * 1000;
+    let timeIdx = 0;
+    let bestDiff = Infinity;
+    times.forEach((t, idx) => {
+        const diff = Math.abs(new Date(t).getTime() - nowMs);
+        if (diff < bestDiff) {
+            bestDiff = diff;
+            timeIdx = idx;
+        }
+    });
+
+    const elevs = list
+        .map(item => item?.elevation)
+        .filter(v => typeof v === 'number' && Number.isFinite(v));
+    const avgElevation = elevs.length ? elevs.reduce((a, b) => a + b, 0) / elevs.length : 0;
+
+    const t2mVals = list
+        .map(item => item?.hourly?.temperature_2m?.[timeIdx])
+        .filter(v => typeof v === 'number' && Number.isFinite(v));
+    const avgTemp2m = t2mVals.length ? t2mVals.reduce((a, b) => a + b, 0) / t2mVals.length : null;
+
+    return {
+        levelsAsc,
+        timeLabel: times[timeIdx] || 'ล่าสุด',
+        datasets: list,
+        timeIdx,
+        avgElevation,
+        avgTemp2m
+    };
+}
+
+
+// 2b. ดึงค่าฝุ่นและก๊าซคาร์บอนเฉลี่ยรอบ Footprint จาก Open-Meteo Air Quality API (ฟรี ไม่ต้องใช้ Key)
+async function fetchAirQualityBatch(grid, hourOffset) {
+    const cLat = (grid.centerLat ?? grid.points[0]?.lat ?? 0).toFixed(2);
+    const cLon = (grid.centerLon ?? grid.points[0]?.lon ?? 0).toFixed(2);
+    const cacheKey = `${cLat}_${cLon}_1pt`;
+
+    let list = readMtCache(MT_AQ_MEM_CACHE, 'mt_aq_', cacheKey, false);
+    if (!list) {
+        const vars = 'pm2_5,pm10,carbon_monoxide,carbon_dioxide,nitrogen_dioxide,sulphur_dioxide,ozone,dust,aerosol_optical_depth,uv_index';
+        const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${cLat}&longitude=${cLon}`
+            + `&hourly=${vars}&forecast_days=1&timezone=Asia%2FBangkok`;
+
+        const res = await fetchWith429Retry(url, 'Open-Meteo AirQuality');
+        if (!res.ok) {
+            list = readMtCache(MT_AQ_MEM_CACHE, 'mt_aq_', cacheKey, true);
+            if (!list) return null;
+        } else {
+            const json = await res.json();
+            list = Array.isArray(json) ? json : [json];
+            writeMtCache(MT_AQ_MEM_CACHE, 'mt_aq_', cacheKey, list);
+        }
+    }
+    const times = list[0]?.hourly?.time || [];
+    const nowMs = Date.now() + hourOffset * 3600 * 1000;
+    let timeIdx = 0;
+    let bestDiff = Infinity;
+    times.forEach((t, idx) => {
+        const diff = Math.abs(new Date(t).getTime() - nowMs);
+        if (diff < bestDiff) {
+            bestDiff = diff;
+            timeIdx = idx;
+        }
+    });
+
+    const avgOf = (key) => {
+        const vals = list
+            .map(item => item?.hourly?.[key]?.[timeIdx])
+            .filter(v => typeof v === 'number' && Number.isFinite(v));
+        if (!vals.length) return null;
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+    };
+
+    return {
+        pm25: avgOf('pm2_5'),
+        pm10: avgOf('pm10'),
+        co: avgOf('carbon_monoxide'),
+        co2: avgOf('carbon_dioxide'),
+        no2: avgOf('nitrogen_dioxide'),
+        so2: avgOf('sulphur_dioxide'),
+        o3: avgOf('ozone'),
+        dust: avgOf('dust'),
+        aod: avgOf('aerosol_optical_depth'),
+        uv: avgOf('uv_index')
+    };
+}
+
+function setDockItem(id, text, levelClass = '') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'dock-item' + (levelClass ? ' ' + levelClass : '');
+    const valEl = el.querySelector('.dock-val');
+    if (valEl) valEl.textContent = text;
+}
+
+function renderAirTelemetryDock(aq, T, levelsAsc) {
+    if (aq) {
+        const pm25Cls = aq.pm25 == null ? '' : (aq.pm25 >= 75 ? 'lvl-crit' : (aq.pm25 >= 37.5 ? 'lvl-high' : (aq.pm25 >= 15 ? 'lvl-mod' : 'lvl-good')));
+        setDockItem('dockPm25', aq.pm25 != null ? `${aq.pm25.toFixed(1)} µg` : '--', pm25Cls);
+        setDockItem('dockPm10', aq.pm10 != null ? `${aq.pm10.toFixed(1)} µg` : '--');
+        setDockItem('dockCo', aq.co != null ? `${Math.round(aq.co)} µg` : '--');
+        setDockItem('dockCo2', aq.co2 != null ? `${Math.round(aq.co2)} ppm` : '--');
+        setDockItem('dockNo2', aq.no2 != null ? `${aq.no2.toFixed(1)} µg` : '--');
+        setDockItem('dockSo2', aq.so2 != null ? `${aq.so2.toFixed(1)} µg` : '--');
+        setDockItem('dockO3', aq.o3 != null ? `${aq.o3.toFixed(1)} µg` : '--');
+        setDockItem('dockDust', aq.dust != null ? `${aq.dust.toFixed(1)} µg` : '--');
+        setDockItem('dockAod', aq.aod != null ? `${aq.aod.toFixed(2)}` : '--');
+        setDockItem('dockUv', aq.uv != null ? `${aq.uv.toFixed(1)}` : '--');
+    }
+
+    const meanTempAtZ = (zIdx) => {
+        const plane = T?.[zIdx];
+        if (!plane) return null;
+        const flat = plane.flat();
+        return flat.reduce((s, p) => s + p.tempC, 0) / flat.length;
+    };
+
+    const tBot = meanTempAtZ(0);
+    const zMid = Math.floor((levelsAsc.length - 1) / 2);
+    const tMid = meanTempAtZ(zMid);
+    const tTop = meanTempAtZ(levelsAsc.length - 1);
+
+    setDockItem('dockTempBot', tBot != null ? `${tBot.toFixed(1)} °C` : '--');
+    setDockItem('dockTempMid', tMid != null ? `${tMid.toFixed(1)} °C` : '--');
+    setDockItem('dockTempTop', tTop != null ? `${tTop.toFixed(1)} °C` : '--');
+}
+
+// 3. สร้าง 3D Tensor Field T[z][y][x] พร้อม (u, v, w, tempK, theta, z)
+function build3DTensorField(grid, datasets, timeIdx, levelsAsc) {
+    const N = grid.N;
+    const Z = levelsAsc.length;
+    const T = [];
+
+    for (let z = 0; z < Z; z++) {
+        const lvl = levelsAsc[z];
+        const plane = [];
+        for (let y = 0; y < N; y++) {
+            const row = [];
+            for (let x = 0; x < N; x++) {
+                const idx = y * N + x;
+                const pt = grid.points[idx];
+                const h = datasets[idx]?.hourly || {};
+                const spd = h[`wind_speed_${lvl}hPa`]?.[timeIdx] ?? 0;
+                const dir = h[`wind_direction_${lvl}hPa`]?.[timeIdx] ?? 0;
+                const zMeters = h[`geopotential_height_${lvl}hPa`]?.[timeIdx] ?? (z * 1500 + 1000);
+                const tempC = h[`temperature_${lvl}hPa`]?.[timeIdx] ?? (25 - z * 10);
+                const tempK = tempC + 273.15;
+                const theta = tempK * Math.pow(1000 / lvl, KAPPA);
+                const { u, v } = windToUV(spd, dir);
+
+                row.push({
+                    xIdx: x,
+                    yIdx: y,
+                    zIdx: z,
+                    levelHpa: lvl,
+                    x: pt.xMeters,
+                    y: pt.yMeters,
+                    z: zMeters,
+                    lat: pt.lat,
+                    lon: pt.lon,
+                    isThroat: pt.isThroat,
+                    isCore: pt.isCore,
+                    spd,
+                    dir,
+                    u,
+                    v,
+                    w: 0,
+                    tempC,
+                    tempK,
+                    theta
+                });
+            }
+            plane.push(row);
+        }
+        T.push(plane);
+    }
+
+    const dxStep = grid.dxMeters;
+    const dyStep = grid.dyMeters;
+    for (let z = 1; z < Z; z++) {
+        for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+                const xL = Math.max(0, x - 1), xR = Math.min(N - 1, x + 1);
+                const yD = Math.max(0, y - 1), yU = Math.min(N - 1, y + 1);
+                const cur = T[z][y][x];
+                const prev = T[z - 1][y][x];
+
+                const divCur = (T[z][y][xR].u - T[z][y][xL].u) / ((xR - xL) * dxStep)
+                    + (T[z][yU][x].v - T[z][yD][x].v) / ((yU - yD) * dyStep);
+                const divPrev = (T[z - 1][y][xR].u - T[z - 1][y][xL].u) / ((xR - xL) * dxStep)
+                    + (T[z - 1][yU][x].v - T[z - 1][yD][x].v) / ((yU - yD) * dyStep);
+
+                const dz = Math.max(cur.z - prev.z, 100);
+                cur.w = prev.w - 0.5 * (divCur + divPrev) * dz;
+            }
+        }
+    }
+
+    return T;
+}
+
+// Jacobi Eigenvalue & Eigenvector Solver สำหรับเมทริกซ์สมมาตร 3x3
+function jacobiEigen3x3Full(A) {
+    const M = A.map(r => [...r]);
+    const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+    for (let iter = 0; iter < 35; iter++) {
+        let p = 0, q = 1, maxVal = Math.abs(M[0][1]);
+        if (Math.abs(M[0][2]) > maxVal) { p = 0; q = 2; maxVal = Math.abs(M[0][2]); }
+        if (Math.abs(M[1][2]) > maxVal) { p = 1; q = 2; maxVal = Math.abs(M[1][2]); }
+        if (maxVal < 1e-24) break;
+
+        const app = M[p][p], aqq = M[q][q], apq = M[p][q];
+        const tau = (aqq - app) / (2 * apq);
+        const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+        const c = 1 / Math.sqrt(1 + t * t);
+        const s = t * c;
+
+        M[p][p] = app - t * apq;
+        M[q][q] = aqq + t * apq;
+        M[p][q] = 0;
+        M[q][p] = 0;
+
+        for (let r = 0; r < 3; r++) {
+            if (r !== p && r !== q) {
+                const arp = M[r][p], arq = M[r][q];
+                M[r][p] = M[p][r] = c * arp - s * arq;
+                M[r][q] = M[q][r] = s * arp + c * arq;
+            }
+            const vrp = V[r][p], vrq = V[r][q];
+            V[r][p] = c * vrp - s * vrq;
+            V[r][q] = s * vrp + c * vrq;
+        }
+    }
+
+    const pairs = [0, 1, 2].map(i => ({
+        val: M[i][i],
+        vec: [V[0][i], V[1][i], V[2][i]]
+    })).sort((a, b) => b.val - a.val);
+
+    return {
+        eigenvalues: pairs.map(p => p.val),
+        eigenvectors: pairs.map(p => p.vec)
+    };
+}
+
+// 4. คำนวณ Full 3D Velocity Gradient Tensor J_3D, Metric Tensor G_3D, FTLE, Ri, N^2, Ertel PV
+function computeCore3DTensor(T, grid) {
+    const Z = T.length;
+    const N = grid.N;
+    const mid = (N - 1) / 2;
+    const zMid = Math.floor(Z / 2); // 500 hPa
+    const dx2 = 2 * grid.dxMeters;
+    const dy2 = 2 * grid.dyMeters;
+
+    const cNode = T[zMid][mid][mid];
+    const zUp = T[zMid + 1][mid][mid];
+    const zDn = T[zMid - 1][mid][mid];
+    const dz2 = Math.max(zUp.z - zDn.z, 200);
+    const dp2Pa = (zDn.levelHpa - zUp.levelHpa) * 100; // Pa (positive downward)
+
+    const xE = T[zMid][mid][mid + 1];
+    const xW = T[zMid][mid][mid - 1];
+    const yN = T[zMid][mid + 1][mid];
+    const yS = T[zMid][mid - 1][mid];
+
+    const J3D = [
+        [(xE.u - xW.u) / dx2, (yN.u - yS.u) / dy2, (zUp.u - zDn.u) / dz2],
+        [(xE.v - xW.v) / dx2, (yN.v - yS.v) / dy2, (zUp.v - zDn.v) / dz2],
+        [(xE.w - xW.w) / dx2, (yN.w - yS.w) / dy2, (zUp.w - zDn.w) / dz2]
+    ];
+
+    const G3D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const S3D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const Omega3D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+
+    let normS2 = 0;
+    let normO2 = 0;
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            G3D[i][j] = J3D[0][i] * J3D[0][j] + J3D[1][i] * J3D[1][j] + J3D[2][i] * J3D[2][j];
+            S3D[i][j] = 0.5 * (J3D[i][j] + J3D[j][i]);
+            Omega3D[i][j] = 0.5 * (J3D[i][j] - J3D[j][i]);
+            normS2 += S3D[i][j] * S3D[i][j];
+            normO2 += Omega3D[i][j] * Omega3D[i][j];
+        }
+    }
+
+    const { eigenvalues, eigenvectors } = jacobiEigen3x3Full(G3D);
+    const I1 = G3D[0][0] + G3D[1][1] + G3D[2][2];
+    const I2 = (G3D[0][0] * G3D[1][1] - G3D[0][1] * G3D[1][0])
+        + (G3D[1][1] * G3D[2][2] - G3D[1][2] * G3D[2][1])
+        + (G3D[0][0] * G3D[2][2] - G3D[0][2] * G3D[2][0]);
+    const I3 = G3D[0][0] * (G3D[1][1] * G3D[2][2] - G3D[1][2] * G3D[2][1])
+        - G3D[0][1] * (G3D[1][0] * G3D[2][2] - G3D[1][2] * G3D[2][0])
+        + G3D[0][2] * (G3D[1][0] * G3D[2][1] - G3D[1][1] * G3D[2][0]);
+
+    const Q = 0.5 * (normO2 - normS2);
+    const omegaVec = [
+        J3D[2][1] - J3D[1][2],
+        J3D[0][2] - J3D[2][0],
+        J3D[1][0] - J3D[0][1]
+    ];
+    const helicity = cNode.u * omegaVec[0] + cNode.v * omegaVec[1] + cNode.w * omegaVec[2];
+
+    // Finite-Time Lyapunov Exponent (FTLE) over 3-hour advection window (dt = 10800 s)
+    const dt = 10800;
+    const lamMax = Math.max(0, eigenvalues[0]);
+    const ftle = Math.log(1 + lamMax * dt * dt) / (2 * dt); // s^-1
+    const anisotropy = (eigenvalues[0] - eigenvalues[2]) / (eigenvalues[0] + eigenvalues[1] + eigenvalues[2] + 1e-24);
+
+    // Thermodynamic Stability: Brunt-Väisälä N^2, Gradient Richardson Number Ri, Ertel PV
+    const dThetaDz = (zUp.theta - zDn.theta) / dz2;
+    const N2 = (G_ACCEL / cNode.theta) * dThetaDz;
+    const shearZ2 = J3D[0][2] * J3D[0][2] + J3D[1][2] * J3D[1][2] + 1e-12;
+    const Ri = N2 / shearZ2;
+
+    const fCoriolis = 2 * OMEGA_EARTH * Math.sin((grid.centerLat * Math.PI) / 180);
+    const dThetaDp = (zUp.theta - zDn.theta) / (-dp2Pa); // negative since p decreases upward
+    const ertelPV = -G_ACCEL * (omegaVec[2] + fCoriolis) * dThetaDp * 1e6; // PVU
+
+    return {
+        coreLevel: cNode.levelHpa,
+        J3D,
+        G3D,
+        S3D,
+        Omega3D,
+        eigenvalues,
+        eigenvectors,
+        invariants: { I1, I2, I3 },
+        Q,
+        omegaVec,
+        helicity,
+        ftle,
+        anisotropy,
+        N2,
+        Ri,
+        ertelPV,
+        fCoriolis
+    };
+}
+
+function computeLevelMetrics(T, grid, zIdx) {
+    const N = grid.N;
+    const mid = (N - 1) / 2;
+    const dx2 = 2 * grid.dxMeters;
+    const dy2 = 2 * grid.dyMeters;
+    const plane = T[zIdx];
+
+    const center = plane[mid][mid];
+    const east = plane[mid][mid + 1];
+    const west = plane[mid][mid - 1];
+    const north = plane[mid + 1][mid];
+    const south = plane[mid - 1][mid];
+
+    const du_dx = (east.u - west.u) / dx2;
+    const dv_dx = (east.v - west.v) / dx2;
+    const du_dy = (north.u - south.u) / dy2;
+    const dv_dy = (north.v - south.v) / dy2;
+
+    const g11 = du_dx * du_dx + dv_dx * dv_dx;
+    const g12 = du_dx * du_dy + dv_dx * dv_dy;
+    const g22 = du_dy * du_dy + dv_dy * dv_dy;
+    const traceG = g11 + g22;
+    const detG = g11 * g22 - g12 * g12;
+    const disc = Math.sqrt(Math.max(0, (g11 - g22) * (g11 - g22) + 4 * g12 * g12));
+
+    const fieldDisplay = [];
+    for (let y = N - 1; y >= 0; y--) {
+        for (let x = 0; x < N; x++) {
+            fieldDisplay.push(plane[y][x]);
+        }
+    }
+
+    const flat = plane.flat();
+    const meanSpeed = flat.reduce((acc, p) => acc + p.spd, 0) / flat.length;
+    const throatNodes = flat.filter(p => p.isThroat);
+    const throatMeanSpeed = throatNodes.reduce((acc, p) => acc + p.spd, 0) / Math.max(throatNodes.length, 1);
+
+    return {
+        levelHpa: center.levelHpa,
+        field: fieldDisplay,
+        center,
+        meanSpeed,
+        throatMeanSpeed,
+        divergence: du_dx + dv_dy,
+        vorticity: dv_dx - du_dy,
+        deformation: Math.hypot(du_dx - dv_dy, dv_dx + du_dy),
+        detG,
+        lambda1: 0.5 * (traceG + disc),
+        lambda2: 0.5 * (traceG - disc)
+    };
+}
+
+// 5. วาด 3D Morris-Thorne Wormhole + ลูกศรเวกเตอร์ & แอนิเมชันปากหลุมบน/ล่าง + เข็มทิศ North (N)
+const NUM_STREAM_PARTICLES = 130;
+const TRAIL_LEN = 7;
+const streamParticles = Array.from({ length: NUM_STREAM_PARTICLES }, (_, i) => {
+    const ang = (i / NUM_STREAM_PARTICLES) * Math.PI * 2 * 5;
+    const rad = 0.2 + ((i * 37) % 100) / 130;
+    const zN = ((i * 53) % 100) / 50 - 1;
+    return {
+        nx: rad * Math.cos(ang) * 0.7,
+        ny: rad * Math.sin(ang) * 0.7,
+        nz: zN,
+        trail: []
+    };
+});
+
+// อนุภาคพาร์ติเคิลบนแผ่นปากหลุมล่าง (z=-1) และปากหลุมบน (z=+1) เพื่อโชว์ Convergence / Divergence / Flow
+const MOUTH_PARTICLES_PER_DISC = 42;
+const mouthParticles = [
+    ...Array.from({ length: MOUTH_PARTICLES_PER_DISC }, (_, i) => ({
+        isTop: false,
+        nx: (((i * 29) % 100) / 50 - 1) * 0.78,
+        ny: (((i * 61) % 100) / 50 - 1) * 0.78,
+        trail: []
+    })),
+    ...Array.from({ length: MOUTH_PARTICLES_PER_DISC }, (_, i) => ({
+        isTop: true,
+        nx: (((i * 43) % 100) / 50 - 1) * 0.78,
+        ny: (((i * 79) % 100) / 50 - 1) * 0.78,
+        trail: []
+    }))
+];
+
+// อนุภาคสีขาวเฉพาะชั้น 500 hPa (Steering Level บอกทิศทางพายุ/กลุ่มฝน)
+const STEERING_500_PARTICLES = 36;
+const steering500Particles = Array.from({ length: STEERING_500_PARTICLES }, (_, i) => ({
+    nx: (((i * 31) % 100) / 50 - 1) * 0.6,
+    ny: (((i * 73) % 100) / 50 - 1) * 0.6,
+    trail: []
+}));
+
+function degToCompass16(deg) {
+    const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    const norm = ((deg % 360) + 360) % 360;
+    return { label: dirs[Math.round(norm / 22.5) % 16], deg: Math.round(norm) };
+}
+
+function sample500SteeringUV(result, nx, ny, throatRatio) {
+    if (!result?.T) {
+        return { du: 0.011, dv: 0.005, u: 8, v: 3.5 };
+    }
+    const T = result.T;
+    const Z = T.length;
+    const zMid = Math.floor(Z / 2); // 500 hPa
+    const N = result.grid.N;
+    const rMax = getWormholeRadius(0, throatRatio) * 0.95;
+    const xIdx = Math.max(0, Math.min(N - 1, Math.round(((nx / Math.max(rMax, 0.2) + 1) * 0.5) * (N - 1))));
+    const yIdx = Math.max(0, Math.min(N - 1, Math.round(((ny / Math.max(rMax, 0.2) + 1) * 0.5) * (N - 1))));
+    const node = T[zMid][yIdx][xIdx];
+    return { du: node.u * 0.0018, dv: node.v * 0.0018, u: node.u, v: node.v };
+}
+
+let wormholeAnimStarted = false;
+let pulsePhase = 0;
+
+function getWormholeRadius(zNorm, throatRatio) {
+    const b0 = Math.max(0.24, Math.min(0.65, throatRatio));
+    return Math.sqrt(b0 * b0 + (1 - b0 * b0) * zNorm * zNorm);
+}
+
+function wToColor(w, alpha = 1) {
+    if (w > 0.008) {
+        const t = Math.min(1, w / 0.15);
+        const r = 255;
+        const g = Math.round(165 - 115 * t);
+        const b = Math.round(30 + 30 * (1 - t));
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    if (w < -0.008) {
+        const t = Math.min(1, Math.abs(w) / 0.15);
+        const r = Math.round(0 + 120 * t);
+        const g = Math.round(229 - 140 * t);
+        const b = 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    return `rgba(255, 215, 100, ${alpha})`;
+}
+
+// วาดหัวลูกศร 2D จาก (x0,y0) -> (x1,y1)
+function drawArrowHead(ctx, x0, y0, x1, y1, color, headLen = 5.5, lineWidth = 1.6) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ang = Math.atan2(dy, dx);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - headLen * Math.cos(ang - Math.PI / 6), y1 - headLen * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x1 - headLen * Math.cos(ang + Math.PI / 6), y1 - headLen * Math.sin(ang + Math.PI / 6));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+}
+
+function sampleMouthUV(result, nx, ny, isTop) {
+    if (!result?.T) {
+        const r = Math.hypot(nx, ny) + 1e-4;
+        if (isTop) {
+            // พรีวิวปากหลุมบน: Divergence พุ่งออก
+            return { du: (nx / r) * 0.012 - ny * 0.006, dv: (ny / r) * 0.012 + nx * 0.006 };
+        }
+        // พรีวิวปากหลุมล่าง: Convergence ลู่เข้า
+        return { du: -(nx / r) * 0.012 - ny * 0.006, dv: -(ny / r) * 0.012 + nx * 0.006 };
+    }
+    const T = result.T;
+    const N = result.grid.N;
+    const zIdx = isTop ? T.length - 1 : 0;
+    const xIdx = Math.max(0, Math.min(N - 1, Math.round(((nx / 0.85 + 1) * 0.5) * (N - 1))));
+    const yIdx = Math.max(0, Math.min(N - 1, Math.round(((ny / 0.85 + 1) * 0.5) * (N - 1))));
+    const node = T[zIdx][yIdx][xIdx];
+    return { du: node.u * 0.0018, dv: node.v * 0.0018 };
+}
+
+function sampleTensorUVW(result, nx, ny, nz, throatRatio) {
+    if (!result?.T) {
+        const r = Math.hypot(nx, ny) + 1e-4;
+        const spin = 0.022 / Math.max(0.3, r);
+        return {
+            du: -ny * spin - nx * 0.004,
+            dv: nx * spin - ny * 0.004,
+            dw: (nz > 0 ? 0.006 : -0.006) * (0.5 + 0.5 * Math.sin(nx * 3)),
+            wReal: Math.sin(nx * 2 + nz) * 0.05
+        };
+    }
+
+    const T = result.T;
+    const Z = T.length;
+    const N = result.grid.N;
+    const rMax = getWormholeRadius(nz, throatRatio);
+
+    const zFloat = Math.max(0, Math.min(Z - 1.001, ((nz + 1) * 0.5) * (Z - 1)));
+    const z0 = Math.floor(zFloat);
+    const z1 = Math.min(Z - 1, z0 + 1);
+    const tz = zFloat - z0;
+
+    const xNorm = Math.max(-1, Math.min(1, nx / Math.max(rMax, 0.2)));
+    const yNorm = Math.max(-1, Math.min(1, ny / Math.max(rMax, 0.2)));
+    const xIdx = Math.max(0, Math.min(N - 1, Math.round(((xNorm + 1) * 0.5) * (N - 1))));
+    const yIdx = Math.max(0, Math.min(N - 1, Math.round(((yNorm + 1) * 0.5) * (N - 1))));
+
+    const n0 = T[z0][yIdx][xIdx];
+    const n1 = T[z1][yIdx][xIdx];
+    const u = n0.u * (1 - tz) + n1.u * tz;
+    const v = n0.v * (1 - tz) + n1.v * tz;
+    const w = n0.w * (1 - tz) + n1.w * tz;
+
+    return {
+        du: u * 0.0014,
+        dv: v * 0.0014,
+        dw: w * 0.045,
+        wReal: w
+    };
+}
+
+
+const AGL_LEVELS = [
+    { z: 1,    label: '1 m (ระดับหายใจ)', short: '1 m' },
+    { z: 10,   label: '10 m (ฐานตรวจวัด)', short: '10 m' },
+    { z: 50,   label: '50 m', short: '50 m' },
+    { z: 100,  label: '100 m', short: '100 m' },
+    { z: 300,  label: '300 m', short: '300 m' },
+    { z: 500,  label: '500 m', short: '500 m' },
+    { z: 1000, label: '1,000 m (1 km)', short: '1 km' }
+];
+
+const POLLUTANT_SPECS = {
+    pm25: { key: 'pm25', name: 'PM 2.5',     unit: 'µg/m³', rgb: '255, 145, 56',  vs: 0.004,  bgRatio: 0.12, dec: 1 },
+    pm10: { key: 'pm10', name: 'PM 10',      unit: 'µg/m³', rgb: '235, 180, 90',  vs: 0.015,  bgRatio: 0.08, dec: 1 },
+    co:   { key: 'co',   name: 'CO',         unit: 'µg/m³', rgb: '175, 190, 210', vs: 0.000,  bgRatio: 0.35, dec: 0 },
+    co2:  { key: 'co2',  name: 'CO₂',        unit: 'ppm',   rgb: '130, 210, 195', vs: 0.000,  bgRatio: 0.92, dec: 0 },
+    no2:  { key: 'no2',  name: 'NO₂',        unit: 'µg/m³', rgb: '230, 110, 95',  vs: 0.001,  bgRatio: 0.10, dec: 1 },
+    so2:  { key: 'so2',  name: 'SO₂',        unit: 'µg/m³', rgb: '245, 200, 75',  vs: 0.001,  bgRatio: 0.12, dec: 1 },
+    o3:   { key: 'o3',   name: 'O₃ (โอโซน)', unit: 'µg/m³', rgb: '105, 195, 255', vs: -0.003, bgRatio: 0.95, dec: 1, isOzone: true },
+    dust: { key: 'dust', name: 'Dust',       unit: 'µg/m³', rgb: '210, 165, 110', vs: 0.018,  bgRatio: 0.10, dec: 1 },
+    temp: { key: 'temp', name: 'Temp Gradient', unit: '°C', rgb: '255, 112, 67',  dec: 1, isTemp: true }
+};
+
+function computeAglEstimate(c10, sp, z, wBot, Ri, Kz) {
+    if (c10 == null) return null;
+    if (z === 10) return c10;
+    const dz = z - 10;
+    if (sp.isOzone) {
+        const factor = z === 1 ? (Ri > 0.25 ? 0.90 : 0.96) : (1 + 0.12 * (1 - Math.exp(-dz / 350)));
+        return c10 * factor;
+    }
+    if (z === 1) {
+        const trapBoost = (wBot < 0 || Ri > 0.25) ? Math.min(1.18, 1 + 0.04 * Math.max(0, Ri) + Math.abs(Math.min(0, wBot)) * 1.2) : 1.0;
+        return c10 * trapBoost;
+    }
+    const drift = (wBot - sp.vs) / Kz;
+    const mixScale = Math.max(120, Math.min(1200, 180 + Kz * 14 + Math.max(0, wBot) * 2500));
+    const decay = Math.exp(-dz / mixScale + Math.max(-1.5, Math.min(0.6, drift * dz * 0.4)));
+    return c10 * (sp.bgRatio + (1 - sp.bgRatio) * Math.min(1.05, decay));
+}
+
+function draw3DWormholeCube() {
+    if (!canvas3d) return;
+    const rect = canvas3d.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.max(300, Math.floor(rect.width * dpr));
+    const targetH = Math.max(240, Math.floor(rect.height * dpr));
+    if (canvas3d.width !== targetW || canvas3d.height !== targetH) {
+        canvas3d.width = targetW;
+        canvas3d.height = targetH;
+    }
+    const ctx = canvas3d.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const W = rect.width;
+    const H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    pulsePhase += 0.04;
+
+    const cosY = Math.cos(camYaw), sinY = Math.sin(camYaw);
+    const cosP = Math.cos(camPitch), sinP = Math.sin(camPitch);
+    const project = (x, y, z) => {
+        const x1 = x * cosY - y * sinY;
+        const y1 = x * sinY + y * cosY;
+        const z2 = z * cosP - y1 * sinP;
+        const y2 = z * sinP + y1 * cosP;
+        const scale = (265 * camZoom) / (4.1 - y2 * 0.45);
+        return {
+            px: W * 0.5 + x1 * scale,
+            py: H * 0.50 - z2 * scale,
+            depth: y2
+        };
+    };
+
+    const result = lastComputedResult;
+    const sizeKey = result ? result.grid.sizeKey : currentSize;
+    const N = result ? result.grid.N : SIZE_SPECS[sizeKey].gridSize;
+    const throatR = SIZE_SPECS[sizeKey].throatRadius;
+    const halfIdx = (N - 1) / 2;
+    const throatRatio = halfIdx > 0 ? Math.max(0.28, (throatR + 0.35) / (halfIdx + 0.35)) : 0.32;
+    const Z = 7;
+
+    // 5a. เส้นโครงโค้ง Meridian ของรูหนอน
+    const meridians = 16;
+    for (let m = 0; m < meridians; m++) {
+        const phi = (m / meridians) * Math.PI * 2;
+        ctx.beginPath();
+        for (let s = 0; s <= 24; s++) {
+            const zNorm = (s / 24) * 2 - 1;
+            const r = getWormholeRadius(zNorm, throatRatio);
+            const pt = project(r * Math.cos(phi), r * Math.sin(phi), zNorm);
+            if (s === 0) ctx.moveTo(pt.px, pt.py);
+            else ctx.lineTo(pt.px, pt.py);
+        }
+        ctx.strokeStyle = 'rgba(121, 192, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    // 5b. วงแหวนความดัน 7 ชั้น + แผ่นปากหลุมบน/ล่าง + ลูกศรเวกเตอร์ลมปากหลุมบนและล่าง
+    for (let zIdx = 0; zIdx < Z; zIdx++) {
+        const zNorm = (zIdx / (Z - 1)) * 2 - 1;
+        const rRing = getWormholeRadius(zNorm, throatRatio);
+        const isMouth = zIdx === 0 || zIdx === Z - 1;
+        const ringColor = zIdx === 0 ? 'rgba(0, 229, 255, 0.72)'
+            : (zIdx === Z - 1 ? 'rgba(88, 166, 255, 0.80)' : 'rgba(255, 64, 129, 0.45)');
+
+        ctx.beginPath();
+        for (let k = 0; k <= 40; k++) {
+            const ang = (k / 40) * Math.PI * 2;
+            const pt = project(rRing * Math.cos(ang), rRing * Math.sin(ang), zNorm);
+            if (k === 0) ctx.moveTo(pt.px, pt.py);
+            else ctx.lineTo(pt.px, pt.py);
+        }
+        if (isMouth) {
+            ctx.fillStyle = zIdx === 0 ? 'rgba(0, 229, 255, 0.06)' : 'rgba(88, 166, 255, 0.06)';
+            ctx.fill();
+        }
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = isMouth ? 1.8 : 0.9;
+        ctx.stroke();
+
+        const rLimit = isMouth ? halfIdx : throatR;
+        for (let r = 0; r < N; r++) {
+            const dy = r - halfIdx;
+            if (Math.abs(dy) > rLimit) continue;
+            for (let c = 0; c < N; c++) {
+                const dx = c - halfIdx;
+                if (Math.abs(dx) > rLimit) continue;
+                const nx = (halfIdx > 0 ? (dx / halfIdx) : 0) * rRing * 0.85;
+                const ny = (halfIdx > 0 ? (dy / halfIdx) : 0) * rRing * 0.85;
+                const p0 = project(nx, ny, zNorm);
+
+                if (result?.T?.[zIdx]?.[r]?.[c]) {
+                    const node = result.T[zIdx][r][c];
+                    const vecScale = isMouth ? 0.022 : 0.014;
+                    const p1 = project(nx + node.u * vecScale, ny + node.v * vecScale, zNorm + (isMouth ? 0 : node.w * 0.08));
+                    if (isMouth) {
+                        const arrowClr = zIdx === 0 ? '#00e5ff' : '#79c0ff';
+                        drawArrowHead(ctx, p0.px, p0.py, p1.px, p1.py, arrowClr, 5.5, 1.5);
+                    } else {
+                        ctx.beginPath();
+                        ctx.moveTo(p0.px, p0.py);
+                        ctx.lineTo(p1.px, p1.py);
+                        ctx.strokeStyle = wToColor(node.w, 0.82);
+                        ctx.lineWidth = 1.4;
+                        ctx.stroke();
+                    }
+                } else if (isMouth) {
+                    // พรีวิวลูกศรเวกเตอร์ที่ปากหลุมบน/ล่างก่อนกดคำนวณ
+                    const mv = sampleMouthUV(null, nx, ny, zIdx === Z - 1);
+                    const p1 = project(nx + mv.du * 12, ny + mv.dv * 12, zNorm);
+                    drawArrowHead(ctx, p0.px, p0.py, p1.px, p1.py, zIdx === 0 ? 'rgba(0,229,255,0.65)' : 'rgba(121,192,255,0.65)', 4.5, 1.2);
+                }
+
+                ctx.beginPath();
+                ctx.arc(p0.px, p0.py, (dx === 0 && dy === 0) ? 2.8 : 1.5, 0, Math.PI * 2);
+                ctx.fillStyle = (dx === 0 && dy === 0) ? '#ffd700' : ringColor;
+                ctx.fill();
+            }
+        }
+    }
+
+    // 5b-2. พาร์ติเคิลแอนิเมชันไหลบนแผ่นปากหลุมบน (200h) และปากหลุมล่าง (900/850h)
+    mouthParticles.forEach((mp, idx) => {
+        const { du, dv } = sampleMouthUV(result, mp.nx, mp.ny, mp.isTop);
+        mp.nx += du;
+        mp.ny += dv;
+        const rDisc = Math.hypot(mp.nx, mp.ny);
+        if (rDisc > 0.88 || rDisc < 0.03) {
+            const ang = (idx / MOUTH_PARTICLES_PER_DISC) * Math.PI * 2 + pulsePhase * 0.4;
+            const rReset = mp.isTop ? (0.12 + (idx % 5) * 0.06) : (0.65 + (idx % 4) * 0.05);
+            mp.nx = rReset * Math.cos(ang);
+            mp.ny = rReset * Math.sin(ang);
+            mp.trail = [];
+        }
+        const zLvl = mp.isTop ? 1 : -1;
+        mp.trail.push({ x: mp.nx, y: mp.ny, z: zLvl });
+        if (mp.trail.length > 5) mp.trail.shift();
+
+        const clr = mp.isTop ? 'rgba(121, 192, 255, ' : 'rgba(0, 229, 255, ';
+        for (let t = 1; t < mp.trail.length; t++) {
+            const a = project(mp.trail[t - 1].x, mp.trail[t - 1].y, mp.trail[t - 1].z);
+            const b = project(mp.trail[t].x, mp.trail[t].y, mp.trail[t].z);
+            ctx.beginPath();
+            ctx.moveTo(a.px, a.py);
+            ctx.lineTo(b.px, b.py);
+            ctx.strokeStyle = `${clr}${(t / mp.trail.length) * 0.85})`;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    });
+
+    // 5b-3. แอนิเมชันลมสีขาวเฉพาะชั้น 500 hPa (Steering Level บอกทิศทางพายุ/ฝน)
+    const r500Max = getWormholeRadius(0, throatRatio) * 0.92;
+    if (result?.T) {
+        const zMid = Math.floor(Z / 2);
+        const plane500 = result.T[zMid];
+        for (let r = 0; r < N; r++) {
+            const dy = r - halfIdx;
+            if (Math.abs(dy) > throatR) continue;
+            for (let c = 0; c < N; c++) {
+                const dx = c - halfIdx;
+                if (Math.abs(dx) > throatR) continue;
+                const nx = (halfIdx > 0 ? (dx / halfIdx) : 0) * r500Max * 0.85;
+                const ny = (halfIdx > 0 ? (dy / halfIdx) : 0) * r500Max * 0.85;
+                const p0 = project(nx, ny, 0);
+                const n500 = plane500[r][c];
+                const p1 = project(nx + n500.u * 0.022, ny + n500.v * 0.022, 0);
+                drawArrowHead(ctx, p0.px, p0.py, p1.px, p1.py, 'rgba(255, 255, 255, 0.92)', 5.5, 1.7);
+            }
+        }
+    }
+
+    steering500Particles.forEach((sp, idx) => {
+        const { du, dv } = sample500SteeringUV(result, sp.nx, sp.ny, throatRatio);
+        sp.nx += du;
+        sp.ny += dv;
+        if (Math.hypot(sp.nx, sp.ny) > r500Max) {
+            const ang = (idx / STEERING_500_PARTICLES) * Math.PI * 2 + pulsePhase * 0.25;
+            const rReset = r500Max * (0.25 + ((idx * 17) % 60) / 100);
+            sp.nx = -Math.sign(du || 1) * Math.abs(rReset * Math.cos(ang));
+            sp.ny = -Math.sign(dv || 1) * Math.abs(rReset * Math.sin(ang));
+            sp.trail = [];
+        }
+        sp.trail.push({ x: sp.nx, y: sp.ny, z: 0 });
+        if (sp.trail.length > 6) sp.trail.shift();
+
+        for (let t = 1; t < sp.trail.length; t++) {
+            const a = project(sp.trail[t - 1].x, sp.trail[t - 1].y, 0);
+            const b = project(sp.trail[t].x, sp.trail[t].y, 0);
+            ctx.beginPath();
+            ctx.moveTo(a.px, a.py);
+            ctx.lineTo(b.px, b.py);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(t / sp.trail.length) * 0.95})`;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+        }
+        const hd = project(sp.nx, sp.ny, 0);
+        ctx.beginPath();
+        ctx.arc(hd.px, hd.py, 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+    });
+
+    // 5c. Event Horizon Pulse (Stagnation Trap Glow ตรงคอคอด 500 hPa)
+    const ehGlow = project(0, 0, 0);
+    const pulseR = (38 + 8 * Math.sin(pulsePhase)) * camZoom;
+    const grad = ctx.createRadialGradient(ehGlow.px, ehGlow.py, 2, ehGlow.px, ehGlow.py, pulseR);
+    grad.addColorStop(0, 'rgba(255, 215, 0, 0.55)');
+    grad.addColorStop(0.4, 'rgba(255, 64, 129, 0.32)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(ehGlow.px, ehGlow.py, pulseR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5d. แอนิเมชันสายลม 3 มิติทะลุคอคอด (Updraft ส้มแดง / Downdraft ฟ้าม่วง)
+    streamParticles.forEach((p, idx) => {
+        const { du, dv, dw, wReal } = sampleTensorUVW(result, p.nx, p.ny, p.nz, throatRatio);
+        p.nx += du;
+        p.ny += dv;
+        p.nz += dw;
+
+        const rBound = getWormholeRadius(p.nz, throatRatio) * 0.92;
+        const rCur = Math.hypot(p.nx, p.ny);
+        if (rCur > rBound || p.nz > 1.02 || p.nz < -1.02) {
+            const ang = (idx / NUM_STREAM_PARTICLES) * Math.PI * 2 + pulsePhase * 0.3;
+            const rInit = rBound * (0.3 + ((idx * 19) % 60) / 100);
+            p.nx = rInit * Math.cos(ang);
+            p.ny = rInit * Math.sin(ang);
+            p.nz = p.nz > 1.02 ? -0.95 : (p.nz < -1.02 ? 0.95 : p.nz * 0.5);
+            p.trail = [];
+        }
+
+        p.trail.push({ x: p.nx, y: p.ny, z: p.nz, w: wReal });
+        if (p.trail.length > TRAIL_LEN) p.trail.shift();
+
+        if (p.trail.length >= 2) {
+            for (let t = 1; t < p.trail.length; t++) {
+                const a = project(p.trail[t - 1].x, p.trail[t - 1].y, p.trail[t - 1].z);
+                const b = project(p.trail[t].x, p.trail[t].y, p.trail[t].z);
+                const alpha = (t / p.trail.length) * 0.92;
+                ctx.beginPath();
+                ctx.moveTo(a.px, a.py);
+                ctx.lineTo(b.px, b.py);
+                ctx.strokeStyle = wToColor(p.trail[t].w, alpha);
+                ctx.lineWidth = 1.2 + (t / p.trail.length) * 1.4;
+                ctx.stroke();
+            }
+            const head = project(p.nx, p.ny, p.nz);
+            ctx.beginPath();
+            ctx.arc(head.px, head.py, 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = wToColor(wReal, 1);
+            ctx.fill();
+        }
+    });
+
+    // 5e. แกน Principal Strain Ellipsoid 3 สี
+    if (result?.core3D) {
+        const { eigenvalues, eigenvectors } = result.core3D;
+        const maxE = Math.max(eigenvalues[0], 1e-24);
+        const axisColors = ['#ff5252', '#69f0ae', '#40c4ff'];
+        for (let k = 0; k < 3; k++) {
+            const len = (throatRatio * 0.55) + 0.35 * Math.sqrt(Math.max(0, eigenvalues[k]) / maxE);
+            const ev = eigenvectors[k];
+            const pA = project(-ev[0] * len, -ev[1] * len, -ev[2] * len);
+            const pB = project(ev[0] * len, ev[1] * len, ev[2] * len);
+            ctx.beginPath();
+            ctx.moveTo(pA.px, pA.py);
+            ctx.lineTo(pB.px, pB.py);
+            ctx.strokeStyle = axisColors[k];
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+        }
+    }
+
+    // 5f. เข็มทิศ North (N) ที่มุมซ้ายบนของรูป หมุนตามมุมกล้อง 3D จริง
+    const compassX = 34;
+    const compassY = 34;
+    const nVecX = -sinY * 18;
+    const nVecY = -cosY * sinP * 18;
+    ctx.beginPath();
+    ctx.arc(compassX, compassY, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(13, 17, 23, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(139, 148, 158, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    drawArrowHead(ctx, compassX, compassY, compassX + nVecX, compassY + nVecY, '#ff5252', 6.5, 2.2);
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', compassX + nVecX * 1.45, compassY + nVecY * 1.45);
+
+    // 5g. เข็มทิศวงที่ 2 มุมขวาบน: แสดงทิศทางลมชั้น 500 hPa (Steering Direction + องศา + ชื่อทิศ)
+    const c500X = W - 34;
+    const c500Y = 34;
+    ctx.beginPath();
+    ctx.arc(c500X, c500Y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(13, 17, 23, 0.84)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    let steerU = 1, steerV = 0, steerSpd = 0;
+    if (result?.levelMap?.[500]?.center) {
+        const c500 = result.levelMap[500].center;
+        steerU = c500.u;
+        steerV = c500.v;
+        steerSpd = c500.spd;
+    }
+    const steerBearingDeg = (Math.atan2(steerU, steerV) * 180) / Math.PI;
+    const steerInfo = degToCompass16(steerBearingDeg);
+    const steerRad = (steerBearingDeg * Math.PI) / 180;
+    // หมุนตามมุมกล้อง 3D (หรือแสดงทิศจริงบนวงเข็มทิศ 2D)
+    const sVecX = Math.sin(steerRad) * 16;
+    const sVecY = -Math.cos(steerRad) * 16;
+
+    drawArrowHead(ctx, c500X, c500Y, c500X + sVecX, c500Y + sVecY, '#ffffff', 6.5, 2.2);
+    ctx.fillStyle = '#9aa4b2';
+    ctx.font = '9px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    const label500 = result?.levelMap?.[500]
+        ? `ลมยอดเมฆ → ${steerInfo.label} ${steerInfo.deg}° (${(steerSpd * 3.6).toFixed(1)} km/h)`
+        : 'ลมยอดเมฆ → รอคำนวณ';
+    ctx.fillText(label500, W - 12, c500Y + 28);
+
+    if (!wormholeAnimStarted) {
+        wormholeAnimStarted = true;
+        const loop = () => {
+            draw3DWormholeCube();
+            drawAglLayersWindow();
+            requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+    }
+}
+
+const aglDustParticles = Array.from({ length: 36 }, (_, i) => ({
+    x: (i * 0.0279) % 1,
+    y: (i * 0.0613) % 1,
+    r: 1.3 + (i % 3) * 0.7,
+    phase: i * 0.45
+}));
+
+function drawAglLayersWindow() {
+    if (!aglCanvas) return;
+    const rect = aglCanvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.max(300, Math.floor(rect.width * dpr));
+    const targetH = Math.max(220, Math.floor(rect.height * dpr));
+    if (aglCanvas.width !== targetW || aglCanvas.height !== targetH) {
+        aglCanvas.width = targetW;
+        aglCanvas.height = targetH;
+    }
+    const ctx = aglCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const W = rect.width;
+    const H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const activeSpec = POLLUTANT_SPECS[selectedPollutant === 'temp' ? 'pm25' : selectedPollutant] || POLLUTANT_SPECS.pm25;
+    const titleEl = document.getElementById('aglWindowTitle');
+    if (titleEl) {
+        titleEl.textContent = `ชั้นบรรยากาศเหนือพื้นผิว: ${activeSpec.name} & Thermal (+1 m → +1 km)`;
+    }
+
+    const polMap = lastAglProfile?.[activeSpec.key] || null;
+    const tempMap = lastAglProfile?.temp || null;
+    const botNode = lastComputedResult?.T?.[0]?.[Math.floor(lastComputedResult.T[0].length / 2)]?.[Math.floor(lastComputedResult.T[0].length / 2)];
+    const wBot = botNode ? botNode.w : 0;
+
+    // 5 ระดับหลัก: +1 m, +10 m, +300 m, +500 m, +1 km (เรียงจากบนลงล่าง)
+    const showLevels = [
+        { z: 1000, label: '+1 km' },
+        { z: 500,  label: '+500 m' },
+        { z: 300,  label: '+300 m' },
+        { z: 10,   label: '+10 m' },
+        { z: 1,    label: '+1 m' }
+    ];
+
+    const padTop = 22;
+    const padBot = 24;
+    const colLeft = 64;
+    const colRight = W - 18;
+    const thermalBarX = W - 138;
+    const hazeWidth = Math.max(120, thermalBarX - colLeft - 16);
+    const usableH = H - padTop - padBot;
+
+    // 1. ชั้นหมอก PM / สารที่เลือกแบบเกรเดียนต์จากพื้น (+1m) ขึ้นถึง +1km
+    const polVals = showLevels.map(l => polMap?.[l.z]).filter(v => v != null);
+    const maxPol = polVals.length ? Math.max(...polVals, 1e-6) : 1;
+
+    const bgGrad = ctx.createLinearGradient(0, H - padBot, 0, padTop);
+    const botRatio = polMap?.[1] != null ? Math.min(1, polMap[1] / maxPol) : 0.9;
+    const topRatio = polMap?.[1000] != null ? Math.min(1, polMap[1000] / maxPol) : 0.2;
+    bgGrad.addColorStop(0, `rgba(${activeSpec.rgb}, ${(0.28 * botRatio).toFixed(3)})`);
+    bgGrad.addColorStop(0.45, `rgba(${activeSpec.rgb}, ${(0.14 * ((botRatio + topRatio) * 0.5)).toFixed(3)})`);
+    bgGrad.addColorStop(1, `rgba(${activeSpec.rgb}, ${(0.04 * topRatio).toFixed(3)})`);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(colLeft, padTop, hazeWidth, usableH);
+
+    // 2. แถบ Thermal Temperature Gradient (แดงอุ่นด้านล่าง -> ส้ม -> น้ำเงินเย็นด้านบน)
+    const tGrad = ctx.createLinearGradient(0, H - padBot, 0, padTop);
+    tGrad.addColorStop(0, '#ff4d40');
+    tGrad.addColorStop(0.5, '#f59e0b');
+    tGrad.addColorStop(1, '#3b82f6');
+    ctx.fillStyle = tGrad;
+    ctx.fillRect(thermalBarX, padTop, 10, usableH);
+    ctx.strokeStyle = 'rgba(139, 148, 158, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(thermalBarX, padTop, 10, usableH);
+
+    // 3. อนุภาคฝุ่น/ก๊าซเคลื่อนที่ตามลมแนวดิ่ง wBot
+    const vy = -wBot * 0.035;
+    aglDustParticles.forEach(p => {
+        p.y += vy - 0.0008 * Math.sin(pulsePhase + p.phase);
+        p.x += 0.0012 * Math.cos(pulsePhase * 0.5 + p.phase);
+        if (p.y < 0) p.y += 1;
+        if (p.y > 1) p.y -= 1;
+        if (p.x < 0) p.x += 1;
+        if (p.x > 1) p.x -= 1;
+        const px = colLeft + 8 + p.x * (hazeWidth - 16);
+        const py = padTop + p.y * usableH;
+        const alpha = 0.25 + 0.45 * p.y;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${activeSpec.rgb}, ${alpha.toFixed(2)})`;
+        ctx.fill();
+    });
+
+    // 4. เส้นระดับชั้น +1 m, +10 m, +300 m, +500 m, +1 km พร้อมค่า PM และ Temp
+    showLevels.forEach((lvl, idx) => {
+        const y = padTop + (idx / (showLevels.length - 1)) * usableH;
+
+        ctx.beginPath();
+        ctx.moveTo(colLeft, y);
+        ctx.lineTo(colRight, y);
+        ctx.strokeStyle = lvl.z === 1 || lvl.z === 10 ? 'rgba(154, 164, 178, 0.38)' : 'rgba(154, 164, 178, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#9aa4b2';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lvl.label, colLeft - 8, y);
+
+        const pVal = polMap?.[lvl.z];
+        const pText = pVal != null ? `${pVal.toFixed(activeSpec.dec)} ${activeSpec.unit}` : '--';
+        ctx.fillStyle = '#e6edf3';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(pText, colLeft + 10, y - 7);
+
+        const tVal = tempMap?.[lvl.z];
+        const tText = tVal != null ? `${tVal.toFixed(1)} °C` : '-- °C';
+        ctx.fillStyle = '#9aa4b2';
+        ctx.font = '10.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(tText, thermalBarX + 18, y);
+    });
+
+    // 5. เส้นพื้นผิวดินด้านล่าง (Terrain Surface Baseline)
+    ctx.beginPath();
+    ctx.moveTo(colLeft - 4, H - padBot + 4);
+    ctx.lineTo(colRight, H - padBot + 4);
+    ctx.strokeStyle = 'rgba(110, 118, 129, 0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '9.5px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const elevTxt = window.__wormholeTensor3D?.avgElevation != null
+        ? `ระดับพื้นผิวอ้างอิง (+0 m AGL · Terrain Avg ${window.__wormholeTensor3D.avgElevation.toFixed(0)} m ASL)`
+        : 'ระดับพื้นผิวอ้างอิง (+0 m AGL) · กดคำนวณเพื่อดึงข้อมูลจริง';
+    ctx.fillText(elevTxt, colLeft, H - padBot + 8);
+}
+
+function renderMatrixVisual() {
+    if (!lastComputedResult) return;
+    const { grid, levelMap, bottomLevel } = lastComputedResult;
+    const key = elGridViewSelect.value === 'bottom' ? bottomLevel : Number(elGridViewSelect.value);
+    const lvlData = levelMap[key] || levelMap[bottomLevel];
+    if (!lvlData) return;
+
+    elMatrixGrid.style.gridTemplateColumns = `repeat(${grid.N}, minmax(0, 1fr))`;
+    elMatrixGrid.innerHTML = '';
+
+    lvlData.field.forEach(cell => {
+        const div = document.createElement('div');
+        div.className = 'grid-cell' + (cell.isThroat ? ' throat' : '') + (cell.isCore ? ' core' : '');
+        div.title = `(x:${cell.xIdx}, y:${cell.yIdx}, z:${cell.zIdx}) | ${(cell.spd * 3.6).toFixed(1)} km/h @ ${Math.round(cell.dir)}° | θ=${cell.theta.toFixed(1)}K`;
+        div.innerHTML = `
+            <span class="cell-spd">${(cell.spd * 3.6).toFixed(0)}</span>
+            <span class="cell-dir">${Math.round(cell.dir)}°</span>
+        `;
+        elMatrixGrid.appendChild(div);
+    });
+}
+
+function renderResults(result) {
+    lastComputedResult = result;
+    const { levelResults, levelMap, bottomLevel, timeLabel, grid, core3D } = result;
+
+    elMetaTime.textContent = `เวลา GFS: ${timeLabel} · ระยะกริด ${(grid.stepMeters / 1000).toFixed(1)} km`;
+    elApiStats.textContent = `1 Batch Call · T[${result.T.length}][${grid.N}][${grid.N}] (${SIZE_SPECS[grid.sizeKey].label})`;
+
+    const bottom = levelMap[bottomLevel];
+    const top = levelMap[TOP_LEVEL];
+    const throatLayers = THROAT_LEVELS.map(l => levelMap[l]);
+    const throatCoreMean = throatLayers.reduce((s, x) => s + x.throatMeanSpeed, 0) / throatLayers.length;
+
+    let shearSum = 0;
+    for (let i = 0; i < throatLayers.length - 1; i++) {
+        const a = throatLayers[i].center;
+        const b = throatLayers[i + 1].center;
+        shearSum += Math.hypot(b.u - a.u, b.v - a.v);
+    }
+    const meanShear = shearSum / (throatLayers.length - 1);
+
+    const calmScore = Math.max(0, Math.min(1, 1 - throatCoreMean / 15));
+    const shearScore = Math.max(0, Math.min(1, 1 - meanShear / 10));
+    const convScore = bottom.divergence < 0 ? Math.min(1, Math.abs(bottom.divergence) * 1e5 / 4) : 0;
+    const riBonus = core3D.Ri > 0.25 ? 0.10 : 0;
+    const stagnationPct = Math.min(100, Math.round((0.45 * calmScore + 0.25 * shearScore + 0.20 * convScore + riBonus) * 100));
+
+    kpiStagnation.textContent = `${stagnationPct}%`;
+    kpiStagnationNote.textContent = stagnationPct >= 70
+        ? 'กักตัวนิ่งสูงมาก (Strong Stagnation)'
+        : (stagnationPct >= 45 ? 'กักตัวปานกลาง (Moderate)' : 'อากาศถ่ายเทดี (Ventilated)');
+
+    kpiCoreWind.textContent = `${(throatCoreMean * 3.6).toFixed(1)} km/h`;
+    kpiThroatShear.textContent = `Vertical Shear: ${(meanShear * 3.6).toFixed(1)} km/h`;
+    kpiBottomDiv.textContent = `${(bottom.divergence * 1e5).toFixed(2)} ×10⁻⁵`;
+    kpiTopDiv.textContent = `${(top.divergence * 1e5).toFixed(2)} ×10⁻⁵`;
+
+    const mid500 = levelMap[500];
+    kpiDetG.textContent = `${(core3D.invariants.I3 * 1e30).toFixed(2)} ×10⁻³⁰`;
+    kpiEigen.textContent = `2D det=${(mid500.detG * 1e10).toFixed(2)}×10⁻¹⁰`;
+
+    elTensor3dDim.textContent = `T[${result.T.length}][${grid.N}][${grid.N}] @ ${core3D.coreLevel} hPa`;
+    const labels = [['Gxx', 'Gxy', 'Gxz'], ['Gyx', 'Gyy', 'Gyz'], ['Gzx', 'Gzy', 'Gzz']];
+    elMatrixG3DBox.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            const cell = document.createElement('div');
+            cell.className = 'm3-cell';
+            cell.innerHTML = `<small>${labels[i][j]}</small><strong>${(core3D.G3D[i][j] * 1e10).toFixed(2)}</strong>`;
+            elMatrixG3DBox.appendChild(cell);
+        }
+    }
+
+    elInvEigen3D.textContent = core3D.eigenvalues.map(v => (v * 1e10).toFixed(2)).join(' , ');
+    elInvI123.textContent = `I₁=${(core3D.invariants.I1 * 1e10).toFixed(2)} · I₂=${(core3D.invariants.I2 * 1e20).toFixed(2)} · I₃=${(core3D.invariants.I3 * 1e30).toFixed(2)}`;
+    elInvQCriterion.textContent = `${(core3D.Q * 1e10).toFixed(3)} ×10⁻¹⁰ (${core3D.Q > 0 ? 'Vortex Trap' : 'Shear/Strain'})`;
+    elInvOmegaHel.textContent = `(${core3D.omegaVec.map(v => (v * 1e5).toFixed(1)).join(', ')})×10⁻⁵ | H=${(core3D.helicity * 1e4).toFixed(2)}`;
+
+    // แสดงผล FTLE, Richardson Number (Ri), N^2, Ertel PV
+    elSciFtle.textContent = `${(core3D.ftle * 1e5).toFixed(2)} ×10⁻⁵ s⁻¹ (Aniso=${core3D.anisotropy.toFixed(2)})`;
+    elSciRi.textContent = `${core3D.Ri.toFixed(2)} (${core3D.Ri > 0.25 ? 'Laminar Trap' : 'Turbulent Mix'})`;
+    elSciN2.textContent = `${(core3D.N2 * 1e4).toFixed(2)} ×10⁻⁴ s⁻²`;
+    elSciPV.textContent = `${core3D.ertelPV.toFixed(3)} PVU (f=${(core3D.fCoriolis * 1e5).toFixed(2)}×10⁻⁵)`;
+
+    const trapSummary = [];
+    trapSummary.push(core3D.Q > 0 ? '• Q > 0: แกนกลางมีลักษณะกักตัวหมุนวน (Vortex Core)' : '• Q ≤ 0: เด่นด้านแรงเฉือน/การยืดตัว (Shear-Dominated)');
+    trapSummary.push(core3D.Ri > 0.25 ? '• Ri > 0.25: ชั้นบรรยากาศมีเสถียรภาพสูง กดการผสมแนวดิ่ง (Thermal Lid)' : '• Ri ≤ 0.25: มีแรงเฉือนแนวดิ่งพอจะเกิดการผสมปั่นป่วน');
+    trapSummary.push(bottom.divergence < 0 ? '• ปากหลุมล่าง D < 0: มวลอากาศลู่เข้าสู่แกนกลาง (Inflow)' : '• ปากหลุมล่าง D ≥ 0: มวลอากาศกระจายออกด้านล่าง');
+    elSciVerdict.innerHTML = trapSummary.map(s => `<span>${s}</span>`).join('');
+
+    elTableBody.innerHTML = '';
+    [...levelResults].reverse().forEach(item => {
+        const isThroat = THROAT_LEVELS.includes(item.levelHpa);
+        const roleTxt = item.levelHpa === TOP_LEVEL
+            ? 'ปากหลุมบน (Outflow)'
+            : (isThroat ? 'คอคอดรูหนอน (Throat)' : 'ปากหลุมล่าง (Inflow)');
+        const tr = document.createElement('tr');
+        if (isThroat) tr.className = 'throat-row';
+        tr.innerHTML = `
+            <td><strong>${item.levelHpa} hPa</strong></td>
+            <td>${roleTxt}</td>
+            <td>${(item.meanSpeed * 3.6).toFixed(1)}</td>
+            <td>${Math.round(item.center.dir)}°</td>
+            <td>${(item.divergence * 1e5).toFixed(2)}</td>
+            <td>${(item.vorticity * 1e5).toFixed(2)}</td>
+            <td>${(item.deformation * 1e5).toFixed(2)}</td>
+            <td>${(item.detG * 1e10).toFixed(3)}</td>
+        `;
+        elTableBody.appendChild(tr);
+    });
+
+    renderMatrixVisual();
+    draw3DWormholeCube();
+}
+
+
+// 6. แบบจำลองประมาณค่าก๊าซและฝุ่นตามความสูงเหนือพื้น (1m, 10m, 50m, 100m, 500m, 1000m AGL)
+// ออฟเซตด้วยความสูง Terrain เฉลี่ยจริง + ใช้ w (Updraft/Downdraft) และ Richardson Number (Ri)
+function renderAglDispersionProfile(aq, T, levelsAsc, core3D, avgElevation, bottomLevel, avgTemp2m) {
+    const bodyEl = document.getElementById('aglProfileBody');
+    const metaEl = document.getElementById('terrainMeta');
+    if (!bodyEl) return;
+
+    const botNode = T?.[0]?.[Math.floor(T[0].length / 2)]?.[Math.floor(T[0].length / 2)];
+    const botGeopotential = botNode ? botNode.z : 1000;
+    const botAgl = Math.max(0, botGeopotential - avgElevation);
+    if (metaEl) {
+        metaEl.textContent = `Terrain Avg: ${avgElevation.toFixed(0)} m ASL · ${bottomLevel} hPa: ${botAgl.toFixed(0)} m AGL`;
+    }
+
+    // แม้ Air Quality จะไม่มาชั่วคราว ยังคำนวณ Temperature Gradient ได้
+
+    const wBot = botNode ? botNode.w : 0;
+    const spdBot = botNode ? Math.max(0.5, botNode.spd) : 2.0;
+    const Ri = core3D?.Ri ?? 0.3;
+
+    const stabilityFactor = Ri > 0.25 ? Math.max(0.15, 1 / (1 + 2.5 * Ri)) : Math.min(2.5, 1 + 0.5 * (0.25 - Ri));
+    const Kz = Math.max(1.5, Math.min(65, (2.5 + spdBot * 3.2) * stabilityFactor));
+
+    const tBotAir = botNode ? botNode.tempC : 20;
+    const t2m = typeof avgTemp2m === 'number' ? avgTemp2m : (tBotAir + 0.0065 * Math.max(0, botAgl - 2));
+    const lapsePerM = botAgl > 30 ? (tBotAir - t2m) / (botAgl - 2) : -0.0065;
+
+    const speciesList = Object.values(POLLUTANT_SPECS);
+    const profileMap = {};
+    speciesList.forEach(sp => {
+        profileMap[sp.key] = {};
+        AGL_LEVELS.forEach(lvl => {
+            if (sp.isTemp) {
+                profileMap[sp.key][lvl.z] = t2m + lapsePerM * (lvl.z - 2);
+            } else {
+                profileMap[sp.key][lvl.z] = aq ? computeAglEstimate(aq[sp.key], sp, lvl.z, wBot, Ri, Kz) : null;
+            }
+        });
+    });
+    lastAglProfile = profileMap;
+
+    bodyEl.innerHTML = '';
+    AGL_LEVELS.forEach(lvl => {
+        const tr = document.createElement('tr');
+        if (lvl.z === 1 || lvl.z === 10) tr.className = 'throat-row';
+        const cells = speciesList.map(sp => {
+            const v = profileMap[sp.key][lvl.z];
+            return `<td>${v != null ? v.toFixed(sp.dec) : '--'}</td>`;
+        }).join('');
+        tr.innerHTML = `<td><strong>${lvl.label}</strong></td>${cells}`;
+        bodyEl.appendChild(tr);
+    });
+}
+
+async function runWormholeCalculation() {
+    const centerLat = parseFloat(elLat.value);
+    const centerLon = parseFloat(elLon.value);
+    const radiusKm = parseFloat(elRadiusKm.value);
+    const bottomLevel = Number(elBottomLevel.value);
+    const hourOffset = Number(elHour.value);
+
+    if (!Number.isFinite(centerLat) || !Number.isFinite(centerLon) || !Number.isFinite(radiusKm)) {
+        setStatus('กรุณาระบุ Lat, Lon และรัศมีให้ถูกต้อง', 'err');
+        return;
+    }
+
+    setStatus('กำลังดึงข้อมูล GFS...', 'busy');
+    elBtnCompute.disabled = true;
+
+    try {
+        const grid = buildWormholeCoordinates(centerLat, centerLon, radiusKm * 1000, currentSize);
+        const [gfsRes, aqRes] = await Promise.all([
+            fetchOpenMeteoBatch(grid, bottomLevel, hourOffset),
+            fetchAirQualityBatch(grid, hourOffset).catch(() => null)
+        ]);
+        const { levelsAsc, timeLabel, datasets, timeIdx, avgElevation, avgTemp2m } = gfsRes;
+
+        const T = build3DTensorField(grid, datasets, timeIdx, levelsAsc);
+        const core3D = computeCore3DTensor(T, grid);
+        const levelResults = levelsAsc.map((_, zIdx) => computeLevelMetrics(T, grid, zIdx));
+        const levelMap = {};
+        levelResults.forEach(r => { levelMap[r.levelHpa] = r; });
+
+        window.__wormholeTensor3D = { T, grid, core3D, levelMap, aq: aqRes, avgElevation, timeLabel };
+        renderResults({ T, grid, core3D, levelResults, levelMap, bottomLevel, timeLabel });
+        renderAirTelemetryDock(aqRes, T, levelsAsc);
+        renderAglDispersionProfile(aqRes, T, levelsAsc, core3D, avgElevation, bottomLevel, avgTemp2m);
+        draw3DWormholeCube();
+        setStatus('คำนวณ Tensor 3D (x,y,z) สำเร็จ', 'ok');
+    } catch (err) {
+        console.error(err);
+        setStatus(`ผิดพลาด: ${err.message}`, 'err');
+    } finally {
+        elBtnCompute.disabled = false;
+    }
+}
+
+function loadFromFootprint(tensor) {
+    if (!tensor?.center) return false;
+    elLat.value = Number(tensor.center.lat).toFixed(4);
+    elLon.value = Number(tensor.center.lng ?? tensor.center.lon).toFixed(4);
+    if (typeof tensor.radius === 'number') {
+        elRadiusKm.value = Math.max(2, Math.round(tensor.radius / 1000));
+    }
+    return true;
+}
+
+function syncFromSavedFootprint() {
+    try {
+        const raw = localStorage.getItem(FOOTPRINT_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (loadFromFootprint(parsed)) {
+                setStatus('ดึงพิกัดจาก Footprint ล่าสุดแล้ว', 'ok');
+                return true;
+            }
+        }
+    } catch (_) {}
+    setStatus('พร้อมคำนวณ (Open-Meteo GFS)', '');
+    return false;
+}
+
+// 3D Canvas Mouse Rotate & Zoom
+if (canvas3d) {
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas3d.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        camYaw += (e.clientX - lastX) * 0.01;
+        camPitch = Math.max(-1.2, Math.min(1.2, camPitch + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        draw3DWormholeCube();
+    });
+    canvas3d.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camZoom = Math.max(0.55, Math.min(2.2, camZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+        draw3DWormholeCube();
+    }, { passive: false });
+}
+
+document.querySelectorAll('#sizeSelector button').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#sizeSelector button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSize = btn.dataset.size;
+        if (lastComputedResult) runWormholeCalculation();
+        else draw3DWormholeCube();
+    });
+});
+
+elGridViewSelect.addEventListener('change', renderMatrixVisual);
+elBtnCompute.addEventListener('click', runWormholeCalculation);
+elBtnSync.addEventListener('click', syncFromSavedFootprint);
+window.addEventListener('resize', () => { draw3DWormholeCube(); drawAglLayersWindow(); });
+
+window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (data?.protocol === 'WORMHOLE_TENSOR' && data.event === 'FOOTPRINT_READY' && data.tensor) {
+        try { localStorage.setItem(FOOTPRINT_STORAGE_KEY, JSON.stringify(data.tensor)); } catch (_) {}
+        if (loadFromFootprint(data.tensor)) {
+            runWormholeCalculation();
+        }
+    }
+});
+
+// ถ้าถูกคลิกส่งมาจากหน้า 77 จังหวัด (?lat=...&lon=...&province=...) ให้คำนวณ 3D ของจังหวัดนั้นทันที
+(function initFromQueryParams() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const qLat = parseFloat(params.get('lat'));
+        const qLon = parseFloat(params.get('lon'));
+        const qRad = parseFloat(params.get('radius'));
+        const qZoom = parseFloat(params.get('zoom'));
+        const qZIdx = parseInt(params.get('zIdx'), 10);
+        if (Number.isFinite(qZIdx)) activeZoomIdx = Math.max(0, Math.min(8, qZIdx));
+        else if (Number.isFinite(qZoom)) activeZoomIdx = Math.max(0, Math.min(8, Math.round(qZoom - 3)));
+        else if (Number.isFinite(qRad)) activeZoomIdx = inferZoomIdxFromRadiusKm(qRad);
+        const qProv = params.get('province');
+        const qSize = (params.get('size') || '').toUpperCase();
+        if (['S', 'M', 'L'].includes(qSize)) {
+            currentSize = qSize;
+            document.querySelectorAll('#sizeSelector button').forEach(b => {
+                b.classList.toggle('active', b.dataset.size === qSize);
+            });
+        }
+        if (qProv) {
+            const h1 = document.querySelector('.sensor-header h1');
+            if (h1) h1.textContent = `Wormhole Stagnation Metric Tensor — ${qProv}`;
+        }
+        if (Number.isFinite(qLat) && Number.isFinite(qLon)) {
+            elLat.value = qLat.toFixed(4);
+            elLon.value = qLon.toFixed(4);
+            if (Number.isFinite(qRad)) elRadiusKm.value = Math.round(qRad);
+            runWormholeCalculation();
+            return;
+        }
+    } catch (_) {}
+    syncFromSavedFootprint();
+})();
+
+document.querySelectorAll('.dock-item[data-pollutant]').forEach(el => {
+    el.addEventListener('click', () => {
+        selectedPollutant = el.dataset.pollutant || 'pm25';
+        document.querySelectorAll('.dock-item[data-pollutant]').forEach(d => d.classList.remove('active-pollutant'));
+        el.classList.add('active-pollutant');
+        drawAglLayersWindow();
+    });
+});
+draw3DWormholeCube();
+drawAglLayersWindow();
+
+    </script>
+</body>
+</html>

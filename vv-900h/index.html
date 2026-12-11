@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
+        />
+        <script src="https://unpkg.com/leaflet@1.4.0/dist/leaflet.js"></script>
+        <script src="https://api4.windy.com/assets/libBoot.js"></script>
+
+        <style>
+            html, body {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                background-color: transparent !important;
+            }
+
+            #windy {
+                width: 100%;
+                height: 100%;
+                background-color: transparent !important;
+            }
+
+            /* ซ่อนองค์ประกอบของ Leaflet ที่ไม่จำเป็น */
+            .leaflet-marker-pane, 
+            .leaflet-tooltip-pane, 
+            .leaflet-popup-pane,
+            .leaflet-shadow-pane { 
+                display: none !important; 
+            }
+
+            /* ค่าเริ่มต้นสำหรับชั้น 3 (Base): แสดงแผนที่เต็ม */
+            .basemap-layer { display: block !important; }
+
+            /* สำหรับชั้น 1 และชั้น 2 (?role=overlay): ซ่อนพื้นแผนที่สีเทา/ขาวของ Windy ทั้งหมด เหลือเฉพาะสีลม + เส้นพาร์ติเคิล */
+            body.overlay-top-mode,
+            body.overlay-top-mode #windy,
+            body.overlay-top-mode .leaflet-container,
+            body.overlay-top-mode .leaflet-pane {
+                background: transparent !important;
+                background-color: transparent !important;
+            }
+
+            body.overlay-top-mode .basemap-layer,
+            body.overlay-top-mode .leaflet-tile-pane,
+            body.overlay-top-mode .leaflet-tile-container,
+            body.overlay-top-mode .leaflet-tile,
+            body.overlay-top-mode .labels-layer,
+            body.overlay-top-mode .windy-labels,
+            body.overlay-top-mode .coastline-layer,
+            body.overlay-top-mode .leaflet-control-container {
+                display: none !important;
+                opacity: 0 !important;
+                visibility: hidden !important;
+            }
+
+            .leaflet-container {
+                background-color: transparent !important;
+            }
+            .overlay-layer { 
+                display: block !important; 
+                opacity: 0.35 !important; /* สีลม/Convergence ชัดเจน */
+            }
+            .particles-layer {
+                display: block !important;
+                filter: brightness(1.15) contrast(1.15) !important; /* เส้นพาร์ติเคิลคมชัดไม่ฟุ้งขาว */
+            }	
+        </style>
+    </head>
+    <body>
+        <div id="windy"></div>
+
+        <script>
+            // เปิดโหมด overlay-top-mode ทันทีตั้งแต่โหลดถ้าถูกเรียกจากชั้น 1 หรือชั้น 2 (?role=overlay)
+            if (new URLSearchParams(window.location.search).get('role') === 'overlay') {
+                document.body.classList.add('overlay-top-mode');
+            }
+        </script>
+        <script src="script.js"></script>
+        <script>
+            window.addEventListener('message', (event) => {
+                const data = event.data;
+                if (!data) return;
+
+                if (data.type === 'LAYER_STYLE_MODE') {
+                    document.body.classList.toggle('overlay-top-mode', Boolean(data.hideBasemap));
+                }
+
+                if (data.type === 'FORCE_RESIZE_MAP') {
+                    window.dispatchEvent(new Event('resize'));
+                    if (window.windyMapRef && typeof window.windyMapRef.invalidateSize === 'function') {
+                        window.windyMapRef.invalidateSize({ animate: false });
+                    }
+                }
+            });
+        </script>
+    </body>
+</html>
