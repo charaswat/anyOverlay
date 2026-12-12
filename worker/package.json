@@ -1,0 +1,13 @@
+{
+  "name": "anyoverlay-cache-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Single-Cron 7-layer staggered Open-Meteo cache updater (0.30 deg Thailand + 10km buffer, 556 pts)",
+  "scripts": {
+    "dev": "wrangler dev --test-scheduled",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^3.90.0"
+  }
+}

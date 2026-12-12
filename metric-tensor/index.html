@@ -1,0 +1,2975 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wormhole Stagnation - Metric Tensor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0f1116;
+            color: #e6edf3;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding: 14px 104px 56px 18px;
+            overflow-y: auto;
+        }
+        @media (max-width: 900px) {
+            body { padding: 12px 14px 48px 14px; }
+        }
+
+        .sensor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #262c36;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-tag {
+            background: rgba(255, 64, 129, 0.16);
+            border: 1px solid #ff4081;
+            color: #ff80ab;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.6px;
+        }
+
+        .sensor-header h1 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #58a6ff;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-pill {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 14px;
+            background: #1b222c;
+            border: 1px solid #30363d;
+            color: #8b949e;
+        }
+
+        .status-pill.ok {
+            color: #7ee787;
+            border-color: #2ea043;
+            background: rgba(46, 160, 67, 0.12);
+        }
+
+        .status-pill.busy {
+            color: #f2cc60;
+            border-color: #d29922;
+        }
+
+        .status-pill.err {
+            color: #ff7b72;
+            border-color: #f85149;
+        }
+
+        .control-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .ctrl-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ctrl-group label {
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .ctrl-group input,
+        .ctrl-group select,
+        .mini-select {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            color: #e6edf3;
+            border-radius: 5px;
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+
+        .coord-inputs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .coord-inputs input {
+            width: 105px;
+        }
+
+        .segmented {
+            display: inline-flex;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .segmented button {
+            background: #0d1117;
+            border: none;
+            border-right: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 6px 10px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .segmented button:last-child {
+            border-right: none;
+        }
+
+        .segmented button.active {
+            background: #1f6feb;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #238636;
+            border: 1px solid #2ea043;
+            color: #fff;
+            padding: 7px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background: #2ea043;
+        }
+
+        .btn-secondary {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 5px 11px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            border-color: #58a6ff;
+            color: #fff;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 10px;
+        }
+
+        .kpi-card {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .kpi-card.highlight {
+            border-color: #ff4081;
+            background: linear-gradient(135deg, rgba(255, 64, 129, 0.12), #161b22);
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            color: #8b949e;
+            margin-bottom: 4px;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 700;
+            color: #f0f6fc;
+        }
+
+        .kpi-sub {
+            font-size: 11px;
+            color: #79c0ff;
+            margin-top: 3px;
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1.45fr 1fr;
+            gap: 14px;
+            align-items: start;
+        }
+
+        @media (max-width: 980px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .panel-header h2 {
+            font-size: 14px;
+            color: #c9d1d9;
+        }
+
+        .meta-text {
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        .tensor-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .tensor-table th,
+        .tensor-table td {
+            padding: 7px 8px;
+            border-bottom: 1px solid #262c36;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .tensor-table th:first-child,
+        .tensor-table td:first-child,
+        .tensor-table th:nth-child(2),
+        .tensor-table td:nth-child(2) {
+            text-align: left;
+        }
+
+        .tensor-table th {
+            color: #8b949e;
+            font-weight: 600;
+            background: #0d1117;
+        }
+
+        .tensor-table tr.throat-row {
+            background: rgba(255, 64, 129, 0.06);
+        }
+
+        .empty-row {
+            text-align: center !important;
+            color: #8b949e;
+            padding: 24px !important;
+        }
+
+        .matrix-visual-grid {
+            display: grid;
+            gap: 5px;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 420px;
+            margin: 0 auto;
+        }
+
+        .grid-cell {
+            background: #0d1117;
+            border: 1px dashed #00e5ff;
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .grid-cell.throat {
+            border: 1.5px solid #ff4081;
+            background: rgba(255, 64, 129, 0.11);
+        }
+
+        .grid-cell.core {
+            box-shadow: inset 0 0 0 1.5px #ffd700;
+        }
+
+        .cell-spd {
+            font-weight: 700;
+            color: #f0f6fc;
+        }
+
+        .cell-dir {
+            font-size: 10px;
+            color: #79c0ff;
+        }
+
+        .legend-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .swatch {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            vertical-align: middle;
+            margin-right: 4px;
+        }
+
+        .swatch.throat {
+            background: rgba(255, 64, 129, 0.35);
+            border: 1px solid #ff4081;
+        }
+
+        .swatch.mouth {
+            background: rgba(0, 229, 255, 0.12);
+            border: 1px dashed #00e5ff;
+        }
+
+        .sensor-footer {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #8b949e;
+            border-top: 1px solid #262c36;
+            padding-top: 8px;
+        }
+
+        .sensor-footer a {
+            color: #58a6ff;
+            text-decoration: none;
+        }
+        .tensor3d-panel {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: 0.85fr 1.1fr 1.25fr;
+            gap: 12px;
+        }
+        .tensor3d-verdict-row {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            background: #0d1117;
+            border-left: 3px solid #ff4081;
+            border-radius: 4px;
+            padding: 7px 12px;
+            font-size: 11.5px;
+            line-height: 1.45;
+            color: #c9d1d9;
+        }
+        @media (max-width: 1120px) {
+            .tensor3d-panel { grid-template-columns: 1fr; }
+        }
+        .matrix3x3-box {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .m3-cell {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 4px;
+            padding: 6px;
+            text-align: center;
+        }
+        .m3-cell small {
+            display: block;
+            font-size: 10px;
+            color: #8b949e;
+        }
+        .m3-cell strong {
+            color: #79c0ff;
+        }
+        .affected-areas-bar {
+            background: rgba(56, 139, 253, 0.08);
+            border: 1px solid rgba(56, 139, 253, 0.28);
+            border-radius: 6px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #c9d1d9;
+            line-height: 1.55;
+        }
+        .affected-areas-bar strong {
+            color: #79c0ff;
+        }
+        .inv-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .inv-item {
+            background: #0d1117;
+            border: 1px solid #262c36;
+            border-radius: 6px;
+            padding: 8px 10px;
+            font-size: 12px;
+        }
+        .inv-item span {
+            display: block;
+            font-size: 10px;
+            color: #8b949e;
+        }
+        .inv-item strong {
+            color: #f0f6fc;
+            font-family: monospace;
+        }
+        .sci-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 12px;
+        }
+        @media (max-width: 980px) {
+            .sci-grid { grid-template-columns: 1fr; }
+        }
+        .canvas-3d-wrap {
+            position: relative;
+            background: radial-gradient(circle at 50% 45%, #161f2e 0%, #0a0d12 100%);
+            border: 1px solid #262c36;
+            border-radius: 6px;
+            overflow: hidden;
+            height: 320px;
+            cursor: grab;
+        }
+        .canvas-3d-wrap:active {
+            cursor: grabbing;
+        }
+
+        .tmd-forecast-section {
+            background: #161b22;
+            border: 1px solid #262c36;
+            border-radius: 10px;
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .tmd-forecast-cards {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
+        }
+        .tmd-forecast-cards.dual-mode {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        @media (max-width: 900px) {
+            .tmd-forecast-cards.dual-mode { grid-template-columns: 1fr; }
+        }
+        .tmd-forecast-box {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-left: 4px solid #58a6ff;
+            border-radius: 8px;
+            padding: 14px 16px;
+            min-height: 108px;
+            font-size: 13.5px;
+            line-height: 1.75;
+            color: #e6edf3;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .tmd-zone-badge {
+            font-size: 14px;
+            font-weight: 700;
+            color: #79c0ff;
+            border-bottom: 1px solid #21262d;
+            padding-bottom: 5px;
+            margin-bottom: 2px;
+        }
+        .tmd-forecast-box.updraft, .tmd-forecast-box.updraft-strong {
+            border-left-color: #ff5722;
+        }
+        .tmd-forecast-box.subsidence {
+            border-left-color: #00e5ff;
+        }
+        .tmd-forecast-row {
+            margin-bottom: 4px;
+        }
+        .tmd-forecast-row:last-child {
+            margin-bottom: 0;
+        }
+        .tmd-forecast-row strong {
+            color: #f0f6fc;
+        }
+        #wormhole3dCanvas,
+        #wormhole3dCanvasB,
+        #aglLayersCanvas,
+        #aglLayersCanvasB {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .canvas-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 10px;
+            font-size: 10px;
+            color: #8b949e;
+            pointer-events: none;
+        }
+        .verdict-box {
+            background: #0d1117;
+            border-left: 3px solid #ff4081;
+            border-radius: 4px;
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.55;
+            color: #c9d1d9;
+        }
+        @media (min-width: 700px) {
+            body {
+                padding: 10px 128px 10px 14px !important;
+                gap: 8px !important;
+            }
+        }
+        .kpi-card { padding: 8px 10px !important; }
+        .kpi-value { font-size: 18px !important; }
+        .control-bar { padding: 8px 12px !important; gap: 8px !important; }
+        .panel { padding: 9px 11px !important; gap: 6px !important; }
+        .canvas-3d-wrap { height: 250px !important; }
+        .tensor3d-panel { padding: 9px 11px !important; gap: 10px !important; }
+        .tensor-table th, .tensor-table td { padding: 4px 6px !important; font-size: 11px !important; }
+        .workspace-grid { grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr) !important; gap: 10px !important; }
+        .matrix-visual-grid { max-width: 260px !important; gap: 4px !important; }
+        .grid-cell { padding: 2px !important; font-size: 10px !important; }
+        .windy-side-dock {
+            position: fixed;
+            top: 68px;
+            right: 12px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            width: 108px;
+            max-height: calc(100vh - 84px);
+            overflow-y: auto;
+            padding: 6px;
+            background: rgba(18, 23, 31, 0.94);
+            border: 1px solid #30363d;
+            border-radius: 14px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(8px);
+        }
+        .windy-side-dock::-webkit-scrollbar { width: 4px; }
+        .windy-side-dock::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+        @media (max-width: 699px) {
+            .windy-side-dock {
+                position: static;
+                width: 100%;
+                flex-direction: row;
+                flex-wrap: wrap;
+                max-height: none;
+            }
+        }
+        .dock-title {
+            font-size: 9px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #8b949e;
+            text-align: center;
+            padding-bottom: 3px;
+            border-bottom: 1px solid #262c36;
+        }
+        .dock-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+            padding: 5px 4px;
+            border-radius: 9px;
+            background: #0d1117;
+            border: 1px solid #262c36;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.15s;
+        }
+        .dock-item:hover { border-color: #58a6ff; transform: translateX(-2px); }
+        .dock-item.selectable { cursor: pointer; }
+        .dock-item.active-pollutant {
+            border-color: #ffd700 !important;
+            background: rgba(255, 215, 0, 0.12) !important;
+            box-shadow: 0 0 8px rgba(255, 215, 0, 0.35);
+        }
+        .dock-icon { font-size: 15px; line-height: 1.1; }
+        .dock-name { font-size: 9.5px; color: #8b949e; font-weight: 600; }
+        .dock-val { font-size: 11px; font-weight: 700; color: #f0f6fc; font-family: monospace; }
+        .dock-item.lvl-good { border-color: #2ea043; background: rgba(46, 160, 67, 0.12); }
+        .dock-item.lvl-mod  { border-color: #d29922; background: rgba(210, 153, 34, 0.14); }
+        .dock-item.lvl-high { border-color: #f85149; background: rgba(248, 81, 73, 0.18); }
+        .dock-item.lvl-crit { border-color: #bc8cff; background: rgba(188, 140, 255, 0.20); }
+        .top-right-avatar {
+            position: fixed;
+            top: 10px;
+            right: 36px;
+            z-index: 1001;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #58a6ff;
+            box-shadow: 0 0 12px rgba(88, 166, 255, 0.55);
+            background: #0d1117;
+        }
+        @media (max-width: 699px) {
+            .top-right-avatar { position: static; width: 38px; height: 38px; }
+        }
+    </style>
+</head>
+<body>
+    <aside id="airTelemetryDock" class="windy-side-dock" title="ค่าเฉลี่ยรอบ Footprint (Open-Meteo Air Quality & GFS)">
+        <div class="dock-title">ค่าเฉลี่ยพื้นที่</div>
+        <div id="dockPm25" class="dock-item selectable active-pollutant" data-pollutant="pm25" title="คลิกเพื่อแสดงชั้นหมอก PM 2.5 ใน 3D"><span class="dock-icon">🌫️</span><span class="dock-name">PM 2.5</span><span class="dock-val">--</span></div>
+        <div id="dockPm10" class="dock-item selectable" data-pollutant="pm10" title="คลิกเพื่อแสดงชั้นหมอก PM 10 ใน 3D"><span class="dock-icon">💨</span><span class="dock-name">PM 10</span><span class="dock-val">--</span></div>
+        <div id="dockCo" class="dock-item selectable" data-pollutant="co" title="คลิกเพื่อแสดงชั้นหมอก CO ใน 3D"><span class="dock-icon">🏭</span><span class="dock-name">CO</span><span class="dock-val">--</span></div>
+        <div id="dockCo2" class="dock-item selectable" data-pollutant="co2" title="คลิกเพื่อแสดงชั้นหมอก CO₂ ใน 3D"><span class="dock-icon">🫧</span><span class="dock-name">CO₂</span><span class="dock-val">--</span></div>
+        <div id="dockNo2" class="dock-item selectable" data-pollutant="no2" title="คลิกเพื่อแสดงชั้นหมอก NO₂ ใน 3D"><span class="dock-icon">🧪</span><span class="dock-name">NO₂</span><span class="dock-val">--</span></div>
+        <div id="dockSo2" class="dock-item selectable" data-pollutant="so2" title="คลิกเพื่อแสดงชั้นหมอก SO₂ ใน 3D"><span class="dock-icon">🌋</span><span class="dock-name">SO₂</span><span class="dock-val">--</span></div>
+        <div id="dockO3" class="dock-item selectable" data-pollutant="o3" title="คลิกเพื่อแสดงชั้นหมอก O₃ ใน 3D"><span class="dock-icon">🛡️</span><span class="dock-name">O₃ (โอโซน)</span><span class="dock-val">--</span></div>
+        <div id="dockDust" class="dock-item selectable" data-pollutant="dust" title="คลิกเพื่อแสดงชั้นหมอก Dust ใน 3D"><span class="dock-icon">🏜️</span><span class="dock-name">Dust</span><span class="dock-val">--</span></div>
+        <div id="dockAod" class="dock-item"><span class="dock-icon">🔭</span><span class="dock-name">AOD</span><span class="dock-val">--</span></div>
+        <div id="dockUv" class="dock-item"><span class="dock-icon">☀️</span><span class="dock-name">UV Index</span><span class="dock-val">--</span></div>
+        <div id="dockTempBot" class="dock-item selectable" data-pollutant="temp" title="คลิกเพื่อแสดง Temperature Gradient (1 m → 1 km) ใน 3D"><span class="dock-icon">🌡️</span><span class="dock-name">Temp ล่าง</span><span class="dock-val">--</span></div>
+        <div id="dockTempMid" class="dock-item"><span class="dock-icon">❄️</span><span class="dock-name">Temp 500h</span><span class="dock-val">--</span></div>
+        <div id="dockTempTop" class="dock-item"><span class="dock-icon">🧊</span><span class="dock-name">Temp 200h</span><span class="dock-val">--</span></div>
+    </aside>
+    <header class="sensor-header">
+        <div class="header-left">
+            <span class="badge-tag">METRIC TENSOR</span>
+            <h1>Wormhole Stagnation Metric Tensor</h1>
+        </div>
+        <div class="header-right">
+            <span id="statusText" class="status-pill">พร้อมคำนวณ (Open-Meteo GFS)</span>
+            <button id="btnSyncFootprint" class="btn-secondary" title="ดึงพิกัดวงกลมล่าสุดที่วาดบนแผนที่">⌖ ดึงจาก Footprint ล่าสุด</button>
+            <img src="data:image/jpeg;base64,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" alt="Creator" class="top-right-avatar">
+        </div>
+    </header>
+
+    <section class="control-bar">
+        <div class="ctrl-group">
+            <label>ขนาดกริด (3 / 5 / 7)</label>
+            <div class="segmented" id="sizeSelector">
+                <button type="button" data-size="S">3×3 (อำเภอ)</button>
+                <button type="button" data-size="M">5×5 (จังหวัดเล็ก)</button>
+                <button type="button" data-size="L" class="active">7×7 (จังหวัด)</button>
+            </div>
+        </div>
+
+        <div class="ctrl-group">
+            <label>แหล่งข้อมูล</label>
+            <select id="dataSourceSelect">
+                <option value="cloudflare_kv" selected>Cloudflare Worker (0.30° จริง)</option>
+                <option value="simulated_0125">แคชจำลอง 0.30° (SEA z3–z8)</option>
+                <option value="live_api">Live Open-Meteo API</option>
+            </select>
+        </div>
+
+        <div class="ctrl-group">
+            <label>โมเดลพยากรณ์</label>
+            <select id="weatherModelSelect">
+                <option value="icon_seamless" selected>ICON Seamless (0.125° ~11 km)</option>
+                <option value="gfs_seamless">GFS Seamless (0.25° ~27 km)</option>
+            </select>
+        </div>
+
+        <div class="ctrl-group">
+            <label>ปากหลุมล่าง</label>
+            <select id="bottomLevelSelect">
+                <option value="900" selected>900 hPa</option>
+                <option value="850">850 hPa</option>
+            </select>
+        </div>
+
+        <div class="ctrl-group">
+            <label>จุดศูนย์กลาง (Lat, Lon)</label>
+            <div class="coord-inputs">
+                <input type="number" id="inputLat" step="0.0001" value="13.5300">
+                <input type="number" id="inputLon" step="0.0001" value="100.2800">
+            </div>
+        </div>
+
+        <div class="ctrl-group">
+            <label>รัศมี Footprint (km)</label>
+            <input type="number" id="inputRadiusKm" step="1" min="1" max="2000" value="35">
+        </div>
+
+        <div class="ctrl-group">
+            <label>ชั่วโมงพยากรณ์</label>
+            <select id="forecastHourSelect">
+                <option value="0" selected>ปัจจุบัน (+0h)</option>
+                <option value="3">+3 ชั่วโมง</option>
+                <option value="6">+6 ชั่วโมง</option>
+                <option value="12">+12 ชั่วโมง</option>
+                <option value="24">+24 ชั่วโมง</option>
+            </select>
+        </div>
+
+        <button id="btnCompute" class="btn-primary">⚡ คำนวณ Wormhole Tensor</button>
+    </section>
+
+    <section class="kpi-grid">
+        <div class="kpi-card highlight">
+            <div class="kpi-label">Wormhole Stagnation Index</div>
+            <div id="kpiStagnation" class="kpi-value">--%</div>
+            <div id="kpiStagnationNote" class="kpi-sub">รอข้อมูล GFS</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Core Wind (Throat Mean)</div>
+            <div id="kpiCoreWind" class="kpi-value">-- km/h</div>
+            <div id="kpiThroatShear" class="kpi-sub">Vertical Shear: --</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Bottom Convergence (D)</div>
+            <div id="kpiBottomDiv" class="kpi-value">--</div>
+            <div class="kpi-sub">ค่าลบ (-) = อากาศลู่เข้าปากหลุมล่าง</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Top Divergence (200 hPa)</div>
+            <div id="kpiTopDiv" class="kpi-value">--</div>
+            <div class="kpi-sub">ค่าบวก (+) = ระบายออกด้านบน</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">Metric Tensor det(G) Core</div>
+            <div id="kpiDetG" class="kpi-value">--</div>
+            <div id="kpiEigen" class="kpi-sub">λ₁ / λ₂: --</div>
+        </div>
+    </section>
+
+    <section class="tensor3d-panel">
+        <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>3D Metric Tensor G = JᵀJ (×10⁻¹⁰ s⁻²)</h2>
+                <span id="tensor3dDim" class="meta-text">T[z][y][x]</span>
+            </div>
+            <div id="matrixG3DBox" class="matrix3x3-box">
+                <div class="m3-cell"><small>Gxx</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gxy</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gxz</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gyx</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gyy</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gyz</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gzx</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gzy</small><strong>--</strong></div>
+                <div class="m3-cell"><small>Gzz</small><strong>--</strong></div>
+            </div>
+        </div>
+        <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>Invariants (I₁, I₂, I₃) &amp; Q-Criterion</h2>
+                <span class="meta-text">S = ½(J+Jᵀ) · Ω = ½(J−Jᵀ)</span>
+            </div>
+            <div class="inv-grid">
+                <div class="inv-item"><span>Eigenvalues (λ₁, λ₂, λ₃) ×10⁻¹⁰</span><strong id="invEigen3D">--</strong></div>
+                <div class="inv-item"><span>Invariants (I₁, I₂, I₃ = det G)</span><strong id="invI123">--</strong></div>
+                <div class="inv-item"><span>3D Q-Criterion ½(‖Ω‖² − ‖S‖²)</span><strong id="invQCriterion">--</strong></div>
+                <div class="inv-item"><span>3D Vorticity ω &amp; Helicity</span><strong id="invOmegaHel">--</strong></div>
+            </div>
+        </div>
+        <div>
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>Atmospheric Dynamics (FTLE, Ri &amp; PV)</h2>
+                <span class="meta-text">Coriolis f = 2Ω sin(φ)</span>
+            </div>
+            <div class="inv-grid">
+                <div class="inv-item"><span>3D FTLE / Stretching (LCS)</span><strong id="sciFtle">--</strong></div>
+                <div class="inv-item"><span>Richardson Number (Ri)</span><strong id="sciRi">--</strong></div>
+                <div class="inv-item"><span>Static Stability (N²) &amp; θ-Lid</span><strong id="sciN2">--</strong></div>
+                <div class="inv-item"><span>Ertel Potential Vorticity (PV)</span><strong id="sciPV">--</strong></div>
+            </div>
+        </div>
+        <div id="sciVerdictBox" class="tensor3d-verdict-row">
+            กด "⚡ คำนวณ Wormhole Tensor" เพื่อวิเคราะห์พลศาสตร์ 3 มิติจากข้อมูล GFS จริง
+        </div>
+    </section>
+
+    <section id="sciGridSection" class="sci-grid">
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="wormholePanelTitle">3D Wormhole Tensor Cube &amp; Principal Strain Ellipsoid</h2>
+                <span id="canvas3dLabel" class="meta-text">ลากเมาส์เพื่อหมุน 3 มิติ</span>
+            </div>
+            <div class="canvas-3d-wrap">
+                <canvas id="wormhole3dCanvas"></canvas>
+                <span class="canvas-hint" style="left:10px; right:auto; display:flex; gap:10px; align-items:center;">
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5722;box-shadow:0 0 6px #ff5722;"></i> Updraft</span>
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00e5ff;box-shadow:0 0 6px #00e5ff;"></i> Downdraft</span>
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd700;box-shadow:0 0 6px #ffd700;"></i> Stagnation Core</span>
+                </span>
+                <span class="canvas-hint">Drag to rotate · Scroll to zoom</span>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="aglWindowTitle">ชั้นบรรยากาศเหนือพื้นผิว: PM 2.5 &amp; Thermal (+1 m → +1 km)</h2>
+                <span id="aglWindowMeta" class="meta-text">คลิกเลือกสารจากแถบขวา</span>
+            </div>
+            <div class="canvas-3d-wrap" style="cursor:default;">
+                <canvas id="aglLayersCanvas"></canvas>
+            </div>
+        </div>
+    </section>
+
+
+    <section id="sciGridRow2" class="sci-grid" style="display:none;">
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="wormholePanelTitleB">🌀 โซนที่ 2 (ตอนล่าง / ตะวันออก) — 3D Wormhole</h2>
+                <span id="canvas3dLabelB" class="meta-text">หมุนแยกอิสระ</span>
+            </div>
+            <div class="canvas-3d-wrap">
+                <canvas id="wormhole3dCanvasB"></canvas>
+                <span class="canvas-hint" style="left:10px; right:auto; display:flex; gap:10px; align-items:center;">
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5722;box-shadow:0 0 6px #ff5722;"></i> Updraft</span>
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#00e5ff;box-shadow:0 0 6px #00e5ff;"></i> Downdraft</span>
+                    <span><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffd700;box-shadow:0 0 6px #ffd700;"></i> Stagnation Core</span>
+                </span>
+                <span class="canvas-hint">Drag to rotate · Scroll to zoom</span>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-header">
+                <h2 id="aglWindowTitleB">🌫️ โซนที่ 2 — PM 2.5 &amp; Thermal (+1 m → +1 km)</h2>
+                <span id="aglWindowMetaB" class="meta-text">+1 m → +1 km</span>
+            </div>
+            <div class="canvas-3d-wrap" style="cursor:default;">
+                <canvas id="aglLayersCanvasB"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <section id="tmdForecastSection" class="tmd-forecast-section">
+        <div class="panel-header" style="margin-bottom:0;">
+            <h2>📋 พื้นที่ครอบคลุม &amp; คำพยากรณ์ลักษณะภูมิอากาศมาตรฐาน (กรมอุตุนิยมวิทยา)</h2>
+            <span id="tmdForecastMeta" class="meta-text">แปลผลอัตโนมัติจากรูหนอน 3 มิติ + Data Bank</span>
+        </div>
+        <div id="tmdForecastCards" class="tmd-forecast-cards">
+            <div id="singleForecastBox" class="tmd-forecast-box">
+                <div class="tmd-forecast-row"><strong>พื้นที่ครอบคลุม:</strong> รอเลือกพื้นที่หรือกดคำนวณ</div>
+                <div class="tmd-forecast-row"><strong>คำพยากรณ์ (กรมอุตุฯ):</strong> กด "⚡ คำนวณ Wormhole Tensor" เพื่อแปลผลรูหนอน 3 มิติ</div>
+            </div>
+            <div id="dualForecastBoxA" class="tmd-forecast-box" style="display:none;"></div>
+            <div id="dualForecastBoxB" class="tmd-forecast-box" style="display:none;"></div>
+        </div>
+    </section>
+
+    <main class="workspace-grid">
+        <div class="panel">
+            <div class="panel-header" style="margin-bottom:6px;">
+                <h2>โปรไฟล์รูหนอน 7 ชั้นความดัน (200 → 900/850 hPa)</h2>
+                <span id="metaTime" class="meta-text">--</span>
+            </div>
+            <div id="affectedAreasBar" class="affected-areas-bar">
+                <strong>พื้นที่ที่ได้รับผลกระทบ:</strong> รอการคำนวณหรือเลือกพื้นที่จากแผนที่
+            </div>
+            <div class="table-wrap">
+                <table class="tensor-table">
+                    <thead>
+                        <tr>
+                            <th>ระดับ (hPa)</th>
+                            <th>ส่วนของรูหนอน</th>
+                            <th>ความเร็วเฉลี่ย (km/h)</th>
+                            <th>ทิศลม</th>
+                            <th>Div D (×10⁻⁵ s⁻¹)</th>
+                            <th>Vort ζ (×10⁻⁵ s⁻¹)</th>
+                            <th>Deform S (×10⁻⁵ s⁻¹)</th>
+                            <th>det(G) (×10⁻¹⁰)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profileTableBody">
+                        <tr><td colspan="8" class="empty-row">กด "⚡ คำนวณ Wormhole Tensor" เพื่อดึงข้อมูลจริงจาก Open-Meteo GFS</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-header">
+                <h2>ผังเมทริกซ์ปากหลุม &amp; คอคอด</h2>
+                <select id="gridLayerViewSelect" class="mini-select">
+                    <option value="bottom">ปากหลุมล่าง (900/850 hPa)</option>
+                    <option value="500" selected>คอคอดกลาง (500 hPa)</option>
+                    <option value="200">ปากหลุมบน (200 hPa)</option>
+                </select>
+            </div>
+            <div id="matrixVisualGrid" class="matrix-visual-grid"></div>
+            <div class="legend-row">
+                <span><i class="swatch throat"></i> คอคอดรูหนอน (Throat)</span>
+                <span><i class="swatch mouth"></i> ขอบปากหลุม (Mouth)</span>
+            </div>
+        </div>
+    </main>
+
+    <section class="panel" style="margin-top:0;">
+        <div class="panel-header">
+            <h2>แบบจำลองประมาณค่ามลพิษและก๊าซตามความสูงเหนือพื้น (Estimated AGL Profile: 1 m → 1 km)</h2>
+            <span id="terrainMeta" class="meta-text">Terrain Avg: -- m · Bottom AGL: -- m</span>
+        </div>
+        <div class="table-wrap">
+            <table class="tensor-table">
+                <thead>
+                    <tr>
+                        <th>ความสูงเหนือพื้น (AGL)</th>
+                        <th>PM 2.5 (µg/m³)</th>
+                        <th>PM 10 (µg/m³)</th>
+                        <th>CO (µg/m³)</th>
+                        <th>CO₂ (ppm)</th>
+                        <th>NO₂ (µg/m³)</th>
+                        <th>SO₂ (µg/m³)</th>
+                        <th>O₃ (µg/m³)</th>
+                        <th>Dust (µg/m³)</th>
+                        <th>Temp (°C)</th>
+                    </tr>
+                </thead>
+                <tbody id="aglProfileBody">
+                    <tr><td colspan="10" class="empty-row">กด "⚡ คำนวณ Wormhole Tensor" เพื่อคำนวณค่าประมาณ 1 m, 10 m, 50 m, 100 m, 300 m, 500 m, 1 km เหนือพื้นจริง</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer class="sensor-footer">
+        <span>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a> (NOAA GFS · CC BY 4.0)</span>
+        <span id="apiStats">1 Batch Request / Run</span>
+    </footer>
+
+    <script src="../cache/thailand-grid-030.js"></script>
+    <script src="../cache/layer-900.js"></script>
+    <script src="../cache/layer-700.js"></script>
+    <script src="../cache/layer-600.js"></script>
+    <script src="../cache/layer-500.js"></script>
+    <script src="../cache/layer-400.js"></script>
+    <script src="../cache/layer-300.js"></script>
+    <script src="../cache/layer-200.js"></script>
+    <script src="../cache/regional-master-cache.js"></script>
+    <script src="./tmd-forecast-engine.js"></script>
+    <script>
+// ============================================================================
+// Wormhole Stagnation 3D Metric Tensor Engine (x, y, z) for S / M / L Cubes
+// - 3D Tensor Field T[z][y][x] with (u, v, w, T, theta, z)
+// - J_3D = dV_i/dx_j, Metric Tensor G = J^T J, Jacobi Eigenvalues (λ1, λ2, λ3)
+// - Q-Criterion, Helicity, FTLE (LCS), Brunt-Väisälä N^2, Richardson Ri, Ertel PV
+// - Interactive 3D Rotatable Wormhole Cube + Principal Strain Ellipsoid Canvas
+// ============================================================================
+
+const SIZE_SPECS = {
+    S: { gridSize: 3, throatRadius: 1, label: '3×3×7 (63 โหนด · อำเภอ/ตำบล)' },
+    M: { gridSize: 5, throatRadius: 1, label: '5×5×7 (175 โหนด · จังหวัดเล็ก/ปริมณฑล)' },
+    L: { gridSize: 7, throatRadius: 2, label: '7×7×7 (343 โหนด · จังหวัด)' }
+};
+
+const THROAT_LEVELS = [700, 600, 500, 400, 300];
+const TOP_LEVEL = 200;
+const FOOTPRINT_STORAGE_KEY = 'eyes_of_cross_domain_last_footprint_v1';
+const OMEGA_EARTH = 7.2921159e-5; // rad/s
+const G_ACCEL = 9.80665;          // m/s^2
+const KAPPA = 0.2854;             // R / cp
+
+let currentSize = 'L';
+let activeZoomIdx = 6; // z0-z8 ซิงก์กับระดับซูมของ 6 Gaps
+let lastComputedResult = null;
+
+function inferZoomIdxFromRadiusKm(rKm) {
+    if (!Number.isFinite(rKm)) return 5;
+    if (rKm >= 1200) return 0;
+    if (rKm >= 600) return 1;
+    if (rKm >= 250) return 2;
+    if (rKm >= 120) return 3;
+    if (rKm >= 60) return 4;
+    if (rKm >= 25) return 5; // ระดับจังหวัด (z3-z5) -> GFS 0.25°
+    if (rKm >= 12) return 6; // ระดับอำเภอ (z6-z8) -> ICON 0.125°
+    if (rKm >= 5) return 7;
+    return 8;
+}
+
+function resolveDynamicWeatherModel(grid) {
+    const modelId = elWeatherModel?.value || 'icon_seamless';
+    const n = grid?.N || SIZE_SPECS[currentSize]?.gridSize || 7;
+    const base = modelId === 'gfs_seamless' ? 'GFS 0.25°' : 'ICON 0.125°';
+    return { modelId, tierLabel: `${base} (${n}×${n})` };
+}
+let selectedPollutant = 'pm25';
+
+const THAILAND_AREAS = [[13.7557,100.4969,"กรุงเทพมหานคร","พระนคร"],[13.7765,100.5146,"กรุงเทพมหานคร","ดุสิต"],[13.8423,100.8582,"กรุงเทพมหานคร","หนองจอก"],[13.7282,100.5262,"กรุงเทพมหานคร","บางรัก"],[13.8712,100.6363,"กรุงเทพมหานคร","บางเขน"],[13.779,100.6408,"กรุงเทพมหานคร","บางกะปิ"],[13.7379,100.5337,"กรุงเทพมหานคร","ปทุมวัน"],[13.7509,100.511,"กรุงเทพมหานคร","ป้อมปราบศัตรูพ่าย"],[13.6924,100.6125,"กรุงเทพมหานคร","พระโขนง"],[13.8111,100.7502,"กรุงเทพมหานคร","มีนบุรี"],[13.7449,100.7906,"กรุงเทพมหานคร","ลาดกระบัง"],[13.6938,100.5398,"กรุงเทพมหานคร","ยานนาวา"],[13.7381,100.5088,"กรุงเทพมหานคร","สัมพันธวงศ์"],[13.7802,100.5439,"กรุงเทพมหานคร","พญาไท"],[13.7184,100.4814,"กรุงเทพมหานคร","ธนบุรี"],[13.7353,100.4748,"กรุงเทพมหานคร","บางกอกใหญ่"],[13.7723,100.5834,"กรุงเทพมหานคร","ห้วยขวาง"],[13.7224,100.5026,"กรุงเทพมหานคร","คลองสาน"],[13.7704,100.431,"กรุงเทพมหานคร","ตลิ่งชัน"],[13.7654,100.471,"กรุงเทพมหานคร","บางกอกน้อย"],[13.588,100.4159,"กรุงเทพมหานคร","บางขุนเทียน"],[13.7178,100.4442,"กรุงเทพมหานคร","ภาษีเจริญ"],[13.6961,100.3553,"กรุงเทพมหานคร","หนองแขม"],[13.6741,100.503,"กรุงเทพมหานคร","ราษฎร์บูรณะ"],[13.7876,100.4873,"กรุงเทพมหานคร","บางพลัด"],[13.7777,100.5649,"กรุงเทพมหานคร","ดินแดง"],[13.809,100.6495,"กรุงเทพมหานคร","บึงกุ่ม"],[13.7137,100.5271,"กรุงเทพมหานคร","สาทร"],[13.8237,100.5237,"กรุงเทพมหานคร","บางซื่อ"],[13.8267,100.564,"กรุงเทพมหานคร","จตุจักร"],[13.6974,100.5105,"กรุงเทพมหานคร","บางคอแหลม"],[13.6971,100.6732,"กรุงเทพมหานคร","ประเวศ"],[13.7195,100.5694,"กรุงเทพมหานคร","คลองเตย"],[13.7255,100.6274,"กรุงเทพมหานคร","สวนหลวง"],[13.6868,100.4648,"กรุงเทพมหานคร","จอมทอง"],[13.9211,100.5921,"กรุงเทพมหานคร","ดอนเมือง"],[13.761,100.5341,"กรุงเทพมหานคร","ราชเทวี"],[13.822,100.6081,"กรุงเทพมหานคร","ลาดพร้าว"],[13.7266,100.5904,"กรุงเทพมหานคร","วัฒนา"],[13.7109,100.3991,"กรุงเทพมหานคร","บางแค"],[13.882,100.5705,"กรุงเทพมหานคร","หลักสี่"],[13.9123,100.6511,"กรุงเทพมหานคร","สายไหม"],[13.8192,100.6789,"กรุงเทพมหานคร","คันนายาว"],[13.7654,100.6908,"กรุงเทพมหานคร","สะพานสูง"],[13.7769,100.6116,"กรุงเทพมหานคร","วังทองหลาง"],[13.8736,100.7371,"กรุงเทพมหานคร","คลองสามวา"],[13.6665,100.6191,"กรุงเทพมหานคร","บางนา"],[13.7703,100.3692,"กรุงเทพมหานคร","ทวีวัฒนา"],[13.6246,100.4935,"กรุงเทพมหานคร","ทุ่งครุ"],[13.6567,100.3845,"กรุงเทพมหานคร","บางบอน"],[13.5772,100.6401,"สมุทรปราการ","เมืองสมุทรปราการ"],[13.5876,100.8702,"สมุทรปราการ","บางบ่อ"],[13.6148,100.7246,"สมุทรปราการ","บางพลี"],[13.6525,100.5549,"สมุทรปราการ","พระประแดง"],[13.5588,100.5109,"สมุทรปราการ","พระสมุทรเจดีย์"],[13.6328,100.8133,"สมุทรปราการ","บางเสาธง"],[13.8524,100.4931,"นนทบุรี","เมืองนนทบุรี"],[13.8128,100.4065,"นนทบุรี","บางกรวย"],[13.8636,100.3633,"นนทบุรี","บางใหญ่"],[13.9318,100.3923,"นนทบุรี","บางบัวทอง"],[14.0047,100.3084,"นนทบุรี","ไทรน้อย"],[13.9358,100.5041,"นนทบุรี","ปากเกร็ด"],[14.0048,100.5283,"ปทุมธานี","เมืองปทุมธานี"],[14.1031,100.6703,"ปทุมธานี","คลองหลวง"],[14.0326,100.7722,"ปทุมธานี","ธัญบุรี"],[14.1605,100.8345,"ปทุมธานี","หนองเสือ"],[14.0412,100.4144,"ปทุมธานี","ลาดหลุมแก้ว"],[13.9924,100.8076,"ปทุมธานี","ลำลูกกา"],[14.0804,100.5274,"ปทุมธานี","สามโคก"],[14.3434,100.5559,"พระนครศรีอยุธยา","พระนครศรีอยุธยา"],[14.546,100.698,"พระนครศรีอยุธยา","ท่าเรือ"],[14.4738,100.6266,"พระนครศรีอยุธยา","นครหลวง"],[14.2205,100.4752,"พระนครศรีอยุธยา","บางไทร"],[14.3838,100.4606,"พระนครศรีอยุธยา","บางบาล"],[14.226,100.5852,"พระนครศรีอยุธยา","บางปะอิน"],[14.478,100.5347,"พระนครศรีอยุธยา","บางปะหัน"],[14.4537,100.333,"พระนครศรีอยุธยา","ผักไห่"],[14.4331,100.7112,"พระนครศรีอยุธยา","ภาชี"],[14.1702,100.3529,"พระนครศรีอยุธยา","ลาดบัวหลวง"],[14.2363,100.7266,"พระนครศรีอยุธยา","วังน้อย"],[14.3078,100.3885,"พระนครศรีอยุธยา","เสนา"],[14.3046,100.3013,"พระนครศรีอยุธยา","บางซ้าย"],[14.3571,100.6976,"พระนครศรีอยุธยา","อุทัย"],[14.5678,100.5416,"พระนครศรีอยุธยา","มหาราช"],[14.6466,100.5475,"พระนครศรีอยุธยา","บ้านแพรก"],[14.575,100.4412,"อ่างทอง","เมืองอ่างทอง"],[14.6731,100.4628,"อ่างทอง","ไชโย"],[14.4896,100.4568,"อ่างทอง","ป่าโมก"],[14.6808,100.3263,"อ่างทอง","โพธิ์ทอง"],[14.749,100.292,"อ่างทอง","แสวงหา"],[14.5711,100.33,"อ่างทอง","วิเศษชัยชาญ"],[14.6003,100.2632,"อ่างทอง","สามโก้"],[14.8043,100.6997,"ลพบุรี","เมืองลพบุรี"],[14.8997,100.9875,"ลพบุรี","พัฒนานิคม"],[15.0556,100.7786,"ลพบุรี","โคกสำโรง"],[15.2013,101.1519,"ลพบุรี","ชัยบาดาล"],[14.8061,100.5241,"ลพบุรี","ท่าวุ้ง"],[15.0793,100.5434,"ลพบุรี","บ้านหมี่"],[15.0695,101.1842,"ลพบุรี","ท่าหลวง"],[15.2361,100.8819,"ลพบุรี","สระโบสถ์"],[15.427,100.8183,"ลพบุรี","โคกเจริญ"],[15.4003,101.3405,"ลพบุรี","ลำสนธิ"],[15.2956,100.7111,"ลพบุรี","หนองม่วง"],[14.9061,100.3816,"สิงห์บุรี","เมืองสิงห์บุรี"],[14.8909,100.2785,"สิงห์บุรี","บางระจัน"],[14.8259,100.34,"สิงห์บุรี","ค่ายบางระจัน"],[14.7893,100.4456,"สิงห์บุรี","พรหมบุรี"],[14.7799,100.387,"สิงห์บุรี","ท่าช้าง"],[15.0289,100.3467,"สิงห์บุรี","อินทร์บุรี"],[15.184,100.1147,"ชัยนาท","เมืองชัยนาท"],[15.3306,100.1797,"ชัยนาท","มโนรมย์"],[15.2204,99.9952,"ชัยนาท","วัดสิงห์"],[15.1446,100.2572,"ชัยนาท","สรรพยา"],[15.0209,100.1622,"ชัยนาท","สรรคบุรี"],[15.0322,99.9678,"ชัยนาท","หันคา"],[15.2297,99.8289,"ชัยนาท","หนองมะโมง"],[15.0236,99.8169,"ชัยนาท","เนินขาม"],[14.4983,100.9204,"สระบุรี","เมืองสระบุรี"],[14.5762,101.0563,"สระบุรี","แก่งคอย"],[14.3528,100.8577,"สระบุรี","หนองแค"],[14.3404,100.9866,"สระบุรี","วิหารแดง"],[14.4824,100.8115,"สระบุรี","หนองแซง"],[14.6112,100.7224,"สระบุรี","บ้านหมอ"],[14.6046,100.61,"สระบุรี","ดอนพุด"],[14.698,100.6855,"สระบุรี","หนองโดน"],[14.7022,100.7821,"สระบุรี","พระพุทธบาท"],[14.5897,100.8413,"สระบุรี","เสาไห้"],[14.7728,101.2546,"สระบุรี","มวกเหล็ก"],[14.8105,101.1399,"สระบุรี","วังม่วง"],[14.6497,100.9088,"สระบุรี","เฉลิมพระเกียรติ"],[13.3511,101.0076,"ชลบุรี","เมืองชลบุรี"],[13.2404,101.1873,"ชลบุรี","บ้านบึง"],[13.1527,101.339,"ชลบุรี","หนองใหญ่"],[12.9212,100.9736,"ชลบุรี","บางละมุง"],[13.4653,101.0701,"ชลบุรี","พานทอง"],[13.4516,101.2503,"ชลบุรี","พนัสนิคม"],[13.1416,101.0244,"ชลบุรี","ศรีราชา"],[13.1526,100.8094,"ชลบุรี","เกาะสีชัง"],[12.7309,100.9175,"ชลบุรี","สัตหีบ"],[13.2297,101.5302,"ชลบุรี","บ่อทอง"],[13.4027,101.4076,"ชลบุรี","เกาะจันทร์"],[12.7265,101.4239,"ระยอง","เมืองระยอง"],[12.7381,101.0528,"ระยอง","บ้านฉาง"],[12.8045,101.6646,"ระยอง","แกลง"],[12.9702,101.4912,"ระยอง","วังจันทร์"],[12.8354,101.3335,"ระยอง","บ้านค่าย"],[12.9762,101.2554,"ระยอง","ปลวกแดง"],[12.9967,101.666,"ระยอง","เขาชะเมา"],[12.8401,101.1395,"ระยอง","นิคมพัฒนา"],[12.6298,102.1158,"จันทบุรี","เมืองจันทบุรี"],[12.5535,102.2565,"จันทบุรี","ขลุง"],[12.7215,102.0159,"จันทบุรี","ท่าใหม่"],[12.9574,102.3414,"จันทบุรี","โป่งน้ำร้อน"],[12.7378,102.2141,"จันทบุรี","มะขาม"],[12.4552,102.1352,"จันทบุรี","แหลมสิงห์"],[13.1873,102.2649,"จันทบุรี","สอยดาว"],[13.0837,101.8642,"จันทบุรี","แก่งหางแมว"],[12.7541,101.877,"จันทบุรี","นายายอาม"],[12.9665,102.0679,"จันทบุรี","เขาคิชฌกูฏ"],[12.22,102.5754,"ตราด","เมืองตราด"],[11.8175,102.8551,"ตราด","คลองใหญ่"],[12.4489,102.4283,"ตราด","เขาสมิง"],[12.5749,102.5615,"ตราด","บ่อไร่"],[12.2319,102.3506,"ตราด","แหลมงอบ"],[11.6622,102.568,"ตราด","เกาะกูด"],[12.0545,102.3373,"ตราด","เกาะช้าง"],[13.7176,101.0028,"ฉะเชิงเทรา","เมืองฉะเชิงเทรา"],[13.7513,101.221,"ฉะเชิงเทรา","บางคล้า"],[13.8692,101.0271,"ฉะเชิงเทรา","บางน้ำเปรี้ยว"],[13.5481,100.9551,"ฉะเชิงเทรา","บางปะกง"],[13.626,101.0841,"ฉะเชิงเทรา","บ้านโพธิ์"],[13.7343,101.4408,"ฉะเชิงเทรา","พนมสารคาม"],[13.7715,101.278,"ฉะเชิงเทรา","ราชสาส์น"],[13.611,101.6334,"ฉะเชิงเทรา","สนามชัยเขต"],[13.55,101.3444,"ฉะเชิงเทรา","แปลงยาว"],[13.3896,101.7608,"ฉะเชิงเทรา","ท่าตะเกียบ"],[13.7746,101.1622,"ฉะเชิงเทรา","คลองเขื่อน"],[14.1103,101.3994,"ปราจีนบุรี","เมืองปราจีนบุรี"],[13.8536,101.7764,"ปราจีนบุรี","กบินทร์บุรี"],[14.2022,101.8436,"ปราจีนบุรี","นาดี"],[13.9558,101.2503,"ปราจีนบุรี","บ้านสร้าง"],[14.2214,101.5516,"ปราจีนบุรี","ประจันตคาม"],[13.8763,101.5341,"ปราจีนบุรี","ศรีมหาโพธิ"],[13.8729,101.4166,"ปราจีนบุรี","ศรีมโหสถ"],[14.26,101.2277,"นครนายก","เมืองนครนายก"],[14.2167,101.3369,"นครนายก","ปากพลี"],[14.2736,101.0454,"นครนายก","บ้านนา"],[14.1024,101.0082,"นครนายก","องครักษ์"],[13.9385,102.0803,"สระแก้ว","เมืองสระแก้ว"],[13.4659,102.2976,"สระแก้ว","คลองหาด"],[14.0164,102.7344,"สระแก้ว","ตาพระยา"],[13.5454,102.0975,"สระแก้ว","วังน้ำเย็น"],[13.8851,102.3668,"สระแก้ว","วัฒนานคร"],[13.6709,102.4701,"สระแก้ว","อรัญประเทศ"],[13.6172,102.018,"สระแก้ว","เขาฉกรรจ์"],[13.8415,102.6521,"สระแก้ว","โคกสูง"],[13.3599,102.102,"สระแก้ว","วังสมบูรณ์"],[14.9654,102.1074,"นครราชสีมา","เมืองนครราชสีมา"],[14.3852,102.2164,"นครราชสีมา","ครบุรี"],[14.3796,102.4687,"นครราชสีมา","เสิงสาง"],[15.4094,102.3626,"นครราชสีมา","คง"],[15.5747,102.1513,"นครราชสีมา","บ้านเหลื่อม"],[14.968,102.4603,"นครราชสีมา","จักราช"],[14.7545,102.1971,"นครราชสีมา","โชคชัย"],[15.2362,101.7466,"นครราชสีมา","ด่านขุนทด"],[15.192,102.003,"นครราชสีมา","โนนไทย"],[15.2068,102.2531,"นครราชสีมา","โนนสูง"],[15.3719,102.1806,"นครราชสีมา","ขามสะแกแสง"],[15.5961,102.3689,"นครราชสีมา","บัวใหญ่"],[15.5795,102.7016,"นครราชสีมา","ประทาย"],[14.6716,101.9256,"นครราชสีมา","ปักธงชัย"],[15.277,102.552,"นครราชสีมา","พิมาย"],[15.0508,102.6484,"นครราชสีมา","ห้วยแถลง"],[15.2665,102.7492,"นครราชสีมา","ชุมพวง"],[14.8792,101.8507,"นครราชสีมา","สูงเนิน"],[15.0201,101.9355,"นครราชสีมา","ขามทะเลสอ"],[14.9044,101.6147,"นครราชสีมา","สีคิ้ว"],[14.6432,101.4683,"นครราชสีมา","ปากช่อง"],[14.7241,102.3729,"นครราชสีมา","หนองบุญมาก"],[15.7078,102.2533,"นครราชสีมา","แก้งสนามนาง"],[15.4537,102.5313,"นครราชสีมา","โนนแดง"],[14.436,101.8525,"นครราชสีมา","วังน้ำเขียว"],[15.3018,101.5036,"นครราชสีมา","เทพารักษ์"],[15.4424,102.8961,"นครราชสีมา","เมืองยาง"],[15.3427,101.9955,"นครราชสีมา","พระทองคำ"],[15.2863,102.9005,"นครราชสีมา","ลำทะเมนชัย"],[15.6691,102.5227,"นครราชสีมา","บัวลาย"],[15.5659,102.5726,"นครราชสีมา","สีดา"],[14.9937,102.3081,"นครราชสีมา","เฉลิมพระเกียรติ"],[14.9483,103.0549,"บุรีรัมย์","เมืองบุรีรัมย์"],[15.2828,102.9971,"บุรีรัมย์","คูเมือง"],[14.9432,103.3293,"บุรีรัมย์","กระสัง"],[14.6279,102.7553,"บุรีรัมย์","นางรอง"],[14.7127,102.5495,"บุรีรัมย์","หนองกี่"],[14.325,102.8863,"บุรีรัมย์","ละหานทราย"],[14.6254,103.0499,"บุรีรัมย์","ประโคนชัย"],[14.4157,103.1338,"บุรีรัมย์","บ้านกรวด"],[15.5465,102.9961,"บุรีรัมย์","พุทไธสง"],[15.0183,102.8924,"บุรีรัมย์","ลำปลายมาศ"],[15.2233,103.2963,"บุรีรัมย์","สตึก"],[14.3975,102.658,"บุรีรัมย์","ปะคำ"],[15.6992,102.939,"บุรีรัมย์","นาโพธิ์"],[14.8755,102.6696,"บุรีรัมย์","หนองหงส์"],[14.7223,103.1904,"บุรีรัมย์","พลับพลาชัย"],[15.0066,103.2198,"บุรีรัมย์","ห้วยราช"],[14.5648,102.5592,"บุรีรัมย์","โนนสุวรรณ"],[14.7874,102.821,"บุรีรัมย์","ชำนิ"],[15.5713,102.8581,"บุรีรัมย์","บ้านใหม่ไชยพจน์"],[14.2538,102.7124,"บุรีรัมย์","โนนดินแดง"],[15.139,103.189,"บุรีรัมย์","บ้านด่าน"],[15.3246,103.138,"บุรีรัมย์","แคนดง"],[14.5772,102.8958,"บุรีรัมย์","เฉลิมพระเกียรติ"],[14.9143,103.5431,"สุรินทร์","เมืองสุรินทร์"],[15.3826,103.3692,"สุรินทร์","ชุมพลบุรี"],[15.3108,103.6776,"สุรินทร์","ท่าตูม"],[15.1335,103.6016,"สุรินทร์","จอมพระ"],[14.6289,103.4321,"สุรินทร์","ปราสาท"],[14.4683,103.5736,"สุรินทร์","กาบเชิง"],[15.3354,103.9078,"สุรินทร์","รัตนบุรี"],[15.196,103.7847,"สุรินทร์","สนม"],[14.9515,103.7854,"สุรินทร์","ศีขรภูมิ"],[14.5424,103.7927,"สุรินทร์","สังขะ"],[14.7164,103.6906,"สุรินทร์","ลำดวน"],[15.0331,103.9513,"สุรินทร์","สำโรงทาบ"],[14.4838,103.97,"สุรินทร์","บัวเชด"],[14.4333,103.3193,"สุรินทร์","พนมดงรัก"],[14.7935,103.8991,"สุรินทร์","ศรีณรงค์"],[15.0134,103.6194,"สุรินทร์","เขวาสินรินทร์"],[15.1993,103.9106,"สุรินทร์","โนนนารายณ์"],[15.0994,104.3735,"ศรีสะเกษ","เมืองศรีสะเกษ"],[15.2454,104.3824,"ศรีสะเกษ","ยางชุมน้อย"],[15.1158,104.577,"ศรีสะเกษ","กันทรารมย์"],[14.5707,104.682,"ศรีสะเกษ","กันทรลักษ์"],[14.7013,104.1568,"ศรีสะเกษ","ขุขันธ์"],[14.7679,104.355,"ศรีสะเกษ","ไพรบึง"],[14.8462,104.0159,"ศรีสะเกษ","ปรางค์กู่"],[14.5473,104.4124,"ศรีสะเกษ","ขุนหาญ"],[15.3491,104.1923,"ศรีสะเกษ","ราษีไศล"],[15.1104,104.1685,"ศรีสะเกษ","อุทุมพรพิสัย"],[15.308,104.0515,"ศรีสะเกษ","บึงบูรพ์"],[15.0319,104.052,"ศรีสะเกษ","ห้วยทับทัน"],[14.9162,104.6795,"ศรีสะเกษ","โนนคูณ"],[14.8087,104.4835,"ศรีสะเกษ","ศรีรัตนะ"],[14.9106,104.5141,"ศรีสะเกษ","น้ำเกลี้ยง"],[14.9686,104.2115,"ศรีสะเกษ","วังหิน"],[14.4908,104.1543,"ศรีสะเกษ","ภูสิงห์"],[15.1912,104.0214,"ศรีสะเกษ","เมืองจันทร์"],[14.7869,104.731,"ศรีสะเกษ","เบญจลักษ์"],[14.9007,104.3731,"ศรีสะเกษ","พยุห์"],[15.2272,104.0786,"ศรีสะเกษ","โพธิ์ศรีสุวรรณ"],[15.4903,104.0939,"ศรีสะเกษ","ศิลาลาด"],[15.2975,104.869,"อุบลราชธานี","เมืองอุบลราชธานี"],[15.5591,105.3464,"อุบลราชธานี","ศรีเมืองใหม่"],[15.4628,105.4942,"อุบลราชธานี","โขงเจียม"],[15.3962,104.5186,"อุบลราชธานี","เขื่องใน"],[15.9495,105.1035,"อุบลราชธานี","เขมราฐ"],[14.8287,105.1113,"อุบลราชธานี","เดชอุดม"],[14.552,105.2324,"อุบลราชธานี","นาจะหลวย"],[14.4425,105.0405,"อุบลราชธานี","น้ำยืน"],[14.6711,105.4025,"อุบลราชธานี","บุณฑริก"],[15.6009,105.0644,"อุบลราชธานี","ตระการพืชผล"],[15.832,105.0513,"อุบลราชธานี","กุดข้าวปุ้น"],[15.5261,104.7065,"อุบลราชธานี","ม่วงสามสิบ"],[15.0919,104.8411,"อุบลราชธานี","วารินชำราบ"],[15.1613,105.196,"อุบลราชธานี","พิบูลมังสาหาร"],[15.3972,105.1428,"อุบลราชธานี","ตาลสุม"],[15.7686,105.3095,"อุบลราชธานี","โพธิ์ไทร"],[14.9593,104.7887,"อุบลราชธานี","สำโรง"],[15.3981,105.0237,"อุบลราชธานี","ดอนมดแดง"],[15.111,105.4135,"อุบลราชธานี","สิรินธร"],[14.7388,104.9165,"อุบลราชธานี","ทุ่งศรีอุดม"],[15.0647,105.0224,"อุบลราชธานี","นาเยีย"],[15.9292,105.2573,"อุบลราชธานี","นาตาล"],[15.4438,104.9093,"อุบลราชธานี","เหล่าเสือโก้ก"],[15.2361,105.0551,"อุบลราชธานี","สว่างวีระวงศ์"],[14.5496,104.8861,"อุบลราชธานี","น้ำขุ่น"],[15.8317,104.1906,"ยโสธร","เมืองยโสธร"],[15.9925,104.177,"ยโสธร","ทรายมูล"],[16.0626,104.2625,"ยโสธร","กุดชุม"],[15.6544,104.309,"ยโสธร","คำเขื่อนแก้ว"],[15.8656,104.4033,"ยโสธร","ป่าติ้ว"],[15.506,104.2619,"ยโสธร","มหาชนะชัย"],[15.375,104.3306,"ยโสธร","ค้อวัง"],[16.2098,104.5585,"ยโสธร","เลิงนกทา"],[16.0959,104.4046,"ยโสธร","ไทยเจริญ"],[15.9359,102.0065,"ชัยภูมิ","เมืองชัยภูมิ"],[15.8155,101.8392,"ชัยภูมิ","บ้านเขว้า"],[15.9218,102.2696,"ชัยภูมิ","คอนสวรรค์"],[16.2615,101.9702,"ชัยภูมิ","เกษตรสมบูรณ์"],[16.2031,101.6133,"ชัยภูมิ","หนองบัวแดง"],[15.5661,101.8156,"ชัยภูมิ","จัตุรัส"],[15.4702,101.658,"ชัยภูมิ","บำเหน็จณรงค์"],[15.8245,101.6211,"ชัยภูมิ","หนองบัวระเหว"],[15.6096,101.4296,"ชัยภูมิ","เทพสถิต"],[16.339,102.1736,"ชัยภูมิ","ภูเขียว"],[16.3604,102.3771,"ชัยภูมิ","บ้านแท่น"],[16.1339,102.2077,"ชัยภูมิ","แก้งคร้อ"],[16.5542,101.7688,"ชัยภูมิ","คอนสาร"],[15.9612,101.4284,"ชัยภูมิ","ภักดีชุมพล"],[15.5739,101.9926,"ชัยภูมิ","เนินสง่า"],[15.6144,101.6087,"ชัยภูมิ","ซับใหญ่"],[15.875,104.6354,"อำนาจเจริญ","เมืองอำนาจเจริญ"],[16.1411,104.9272,"อำนาจเจริญ","ชานุมาน"],[15.8854,104.8963,"อำนาจเจริญ","ปทุมราชวงศา"],[15.6617,104.8534,"อำนาจเจริญ","พนา"],[16.0444,104.6708,"อำนาจเจริญ","เสนางคนิคม"],[15.6647,104.525,"อำนาจเจริญ","หัวตะพาน"],[15.6974,104.6985,"อำนาจเจริญ","ลืออำนาจ"],[18.2846,103.6952,"บึงกาฬ","เมืองบึงกาฬ"],[18.0692,103.6532,"บึงกาฬ","พรเจริญ"],[18.1451,103.4366,"บึงกาฬ","โซ่พิสัย"],[18.0,103.8594,"บึงกาฬ","เซกา"],[18.2961,103.3448,"บึงกาฬ","ปากคาด"],[18.0307,104.1007,"บึงกาฬ","บึงโขงหลง"],[18.1593,103.7577,"บึงกาฬ","ศรีวิไล"],[18.247,103.9534,"บึงกาฬ","บุ่งคล้า"],[17.1505,102.3732,"หนองบัวลำภู","เมืองหนองบัวลำภู"],[17.313,102.1804,"หนองบัวลำภู","นากลาง"],[16.9064,102.5143,"หนองบัวลำภู","โนนสัง"],[16.9959,102.2237,"หนองบัวลำภู","ศรีบุญเรือง"],[17.5508,102.234,"หนองบัวลำภู","สุวรรณคูหา"],[17.3135,102.0531,"หนองบัวลำภู","นาวัง"],[16.4273,102.8086,"ขอนแก่น","เมืองขอนแก่น"],[16.502,102.6068,"ขอนแก่น","บ้านฝาง"],[16.3099,102.6789,"ขอนแก่น","พระยืน"],[16.4909,102.4288,"ขอนแก่น","หนองเรือ"],[16.6579,102.0164,"ขอนแก่น","ชุมแพ"],[16.7572,102.1262,"ขอนแก่น","สีชมพู"],[16.6974,102.8645,"ขอนแก่น","น้ำพอง"],[16.7954,102.6741,"ขอนแก่น","อุบลรัตน์"],[16.7674,103.0826,"ขอนแก่น","กระนวน"],[16.0317,102.7825,"ขอนแก่น","บ้านไผ่"],[15.893,102.8519,"ขอนแก่น","เปือยน้อย"],[15.8195,102.6044,"ขอนแก่น","พล"],[15.935,102.4657,"ขอนแก่น","แวงใหญ่"],[15.7979,102.4172,"ขอนแก่น","แวงน้อย"],[15.7687,102.779,"ขอนแก่น","หนองสองห้อง"],[16.6727,102.4668,"ขอนแก่น","ภูเวียง"],[16.2336,102.5381,"ขอนแก่น","มัญจาคีรี"],[16.0268,102.5369,"ขอนแก่น","ชนบท"],[16.9369,102.7795,"ขอนแก่น","เขาสวนกวาง"],[16.7315,101.8637,"ขอนแก่น","ภูผาม่าน"],[16.5556,103.0502,"ขอนแก่น","ซำสูง"],[16.0694,102.3881,"ขอนแก่น","โคกโพธิ์ไชย"],[16.8142,102.3216,"ขอนแก่น","หนองนาคำ"],[16.2175,102.7586,"ขอนแก่น","บ้านแฮด"],[15.9785,102.6777,"ขอนแก่น","โนนศิลา"],[16.7216,102.2907,"ขอนแก่น","เวียงเก่า"],[17.3904,102.7771,"อุดรธานี","เมืองอุดรธานี"],[17.4373,102.5058,"อุดรธานี","กุดจับ"],[17.1843,102.566,"อุดรธานี","หนองวัวซอ"],[17.0736,103.0004,"อุดรธานี","กุมภวาปี"],[16.969,102.9211,"อุดรธานี","โนนสะอาด"],[17.3598,103.1102,"อุดรธานี","หนองหาน"],[17.5043,103.216,"อุดรธานี","ทุ่งฝน"],[17.2282,103.282,"อุดรธานี","ไชยวาน"],[17.0411,103.19,"อุดรธานี","ศรีธาตุ"],[17.0165,103.4317,"อุดรธานี","วังสามหมอ"],[17.7086,103.2598,"อุดรธานี","บ้านดุง"],[17.7219,102.4421,"อุดรธานี","บ้านผือ"],[17.7593,102.1717,"อุดรธานี","น้ำโสม"],[17.6841,102.9587,"อุดรธานี","เพ็ญ"],[17.7935,103.0447,"อุดรธานี","สร้างคอม"],[17.139,102.7839,"อุดรธานี","หนองแสง"],[17.9384,102.1424,"อุดรธานี","นายูง"],[17.5364,103.077,"อุดรธานี","พิบูลย์รักษ์"],[17.167,103.1542,"อุดรธานี","กู่แก้ว"],[17.2568,102.9929,"อุดรธานี","ประจักษ์ศิลปาคม"],[17.5436,101.7072,"เลย","เมืองเลย"],[17.538,102.0092,"เลย","นาด้วง"],[17.8713,101.7242,"เลย","เชียงคาน"],[17.9279,101.9398,"เลย","ปากชม"],[17.217,101.29,"เลย","ด่านซ้าย"],[17.4358,101.0142,"เลย","นาแห้ว"],[17.4127,101.395,"เลย","ภูเรือ"],[17.6244,101.4277,"เลย","ท่าลี่"],[17.2913,101.7216,"เลย","วังสะพุง"],[16.9019,101.8684,"เลย","ภูกระดึง"],[17.0834,101.6181,"เลย","ภูหลวง"],[17.0526,102.016,"เลย","ผาขาว"],[17.2785,101.9602,"เลย","เอราวัณ"],[17.0871,101.8329,"เลย","หนองหิน"],[17.8447,102.7697,"หนองคาย","เมืองหนองคาย"],[17.7943,102.5415,"หนองคาย","ท่าบ่อ"],[17.9832,103.1429,"หนองคาย","โพนพิสัย"],[17.9337,102.5369,"หนองคาย","ศรีเชียงใหม่"],[18.0693,102.1915,"หนองคาย","สังคม"],[17.6783,102.714,"หนองคาย","สระใคร"],[18.0007,103.2924,"หนองคาย","เฝ้าไร่"],[18.2074,103.2428,"หนองคาย","รัตนวาปี"],[17.8967,102.4304,"หนองคาย","โพธิ์ตาก"],[16.1045,103.2822,"มหาสารคาม","เมืองมหาสารคาม"],[16.0541,103.398,"มหาสารคาม","แกดำ"],[16.2701,103.0019,"มหาสารคาม","โกสุมพิสัย"],[16.2914,103.285,"มหาสารคาม","กันทรวิชัย"],[16.4166,103.0767,"มหาสารคาม","เชียงยืน"],[16.0061,103.1053,"มหาสารคาม","บรบือ"],[15.8081,103.0523,"มหาสารคาม","นาเชือก"],[15.5313,103.2249,"มหาสารคาม","พยัคฆภูมิพิสัย"],[15.8627,103.2964,"มหาสารคาม","วาปีปทุม"],[15.7184,103.2401,"มหาสารคาม","นาดูน"],[15.6524,103.0991,"มหาสารคาม","ยางสีสุราช"],[16.039,102.9345,"มหาสารคาม","กุดรัง"],[16.5481,103.1449,"มหาสารคาม","ชื่นชม"],[16.0136,103.6239,"ร้อยเอ็ด","เมืองร้อยเอ็ด"],[15.6035,103.5885,"ร้อยเอ็ด","เกษตรวิสัย"],[15.6265,103.3909,"ร้อยเอ็ด","ปทุมรัตต์"],[15.8297,103.5662,"ร้อยเอ็ด","จตุรพักตรพิมาน"],[16.0379,103.7663,"ร้อยเอ็ด","ธวัชบุรี"],[15.6926,104.0601,"ร้อยเอ็ด","พนมไพร"],[16.2929,103.9441,"ร้อยเอ็ด","โพนทอง"],[16.3118,103.7808,"ร้อยเอ็ด","โพธิ์ชัย"],[16.3097,104.2055,"ร้อยเอ็ด","หนองพอก"],[16.0125,104.0198,"ร้อยเอ็ด","เสลภูมิ"],[15.6065,103.8192,"ร้อยเอ็ด","สุวรรณภูมิ"],[15.7889,103.7607,"ร้อยเอ็ด","เมืองสรวง"],[15.482,103.9411,"ร้อยเอ็ด","โพนทราย"],[15.8278,103.8788,"ร้อยเอ็ด","อาจสามารถ"],[16.3715,104.0932,"ร้อยเอ็ด","เมยวดี"],[16.0299,103.5189,"ร้อยเอ็ด","ศรีสมเด็จ"],[16.1582,103.5992,"ร้อยเอ็ด","จังหาร"],[16.1482,103.7564,"ร้อยเอ็ด","เชียงขวัญ"],[15.58,104.0062,"ร้อยเอ็ด","หนองฮี"],[15.9952,103.8741,"ร้อยเอ็ด","ทุ่งเขาหลวง"],[16.504,103.5632,"กาฬสินธุ์","เมืองกาฬสินธุ์"],[16.5841,103.7774,"กาฬสินธุ์","นามน"],[16.2876,103.5721,"กาฬสินธุ์","กมลาไสย"],[16.2916,103.7202,"กาฬสินธุ์","ร่องคำ"],[16.5353,104.0539,"กาฬสินธุ์","กุฉินารายณ์"],[16.6905,104.0905,"กาฬสินธุ์","เขาวง"],[16.4524,103.3159,"กาฬสินธุ์","ยางตลาด"],[16.6294,103.222,"กาฬสินธุ์","ห้วยเม็ก"],[16.7322,103.5736,"กาฬสินธุ์","สหัสขันธ์"],[16.9332,103.6714,"กาฬสินธุ์","คำม่วง"],[16.8766,103.2633,"กาฬสินธุ์","ท่าคันโท"],[16.7311,103.3349,"กาฬสินธุ์","หนองกุงศรี"],[16.7826,103.7802,"กาฬสินธุ์","สมเด็จ"],[16.6828,103.8742,"กาฬสินธุ์","ห้วยผึ้ง"],[16.9115,103.5397,"กาฬสินธุ์","สามชัย"],[16.7446,104.0075,"กาฬสินธุ์","นาคู"],[16.4764,103.7075,"กาฬสินธุ์","ดอนจาน"],[16.2629,103.4733,"กาฬสินธุ์","ฆ้องชัย"],[17.1962,104.0707,"สกลนคร","เมืองสกลนคร"],[17.3477,104.2545,"สกลนคร","กุสุมาลย์"],[17.077,103.814,"สกลนคร","กุดบาก"],[17.3098,103.8812,"สกลนคร","พรรณานิคม"],[17.3721,103.7161,"สกลนคร","พังโคน"],[17.2602,103.6088,"สกลนคร","วาริชภูมิ"],[17.1755,103.7314,"สกลนคร","นิคมน้ำอูน"],[17.6285,103.7427,"สกลนคร","วานรนิวาส"],[17.8404,103.7972,"สกลนคร","คำตากล้า"],[17.9192,103.5467,"สกลนคร","บ้านม่วง"],[17.6421,103.9616,"สกลนคร","อากาศอำนวย"],[17.4759,103.4721,"สกลนคร","สว่างแดนดิน"],[17.3147,103.4395,"สกลนคร","ส่องดาว"],[16.9469,104.1778,"สกลนคร","เต่างอย"],[17.0286,104.3035,"สกลนคร","โคกศรีสุพรรณ"],[17.6367,103.5424,"สกลนคร","เจริญศิลป์"],[17.2138,104.3029,"สกลนคร","โพนนาแก้ว"],[16.9161,103.9327,"สกลนคร","ภูพาน"],[17.3095,104.5451,"นครพนม","เมืองนครพนม"],[17.2033,104.5356,"นครพนม","ปลาปาก"],[17.6355,104.4393,"นครพนม","ท่าอุเทน"],[17.8744,104.2283,"นครพนม","บ้านแพง"],[16.9832,104.6916,"นครพนม","ธาตุพนม"],[17.0572,104.6464,"นครพนม","เรณูนคร"],[16.9633,104.4673,"นครพนม","นาแก"],[17.6475,104.2257,"นครพนม","ศรีสงคราม"],[17.5134,104.0793,"นครพนม","นาหว้า"],[17.4586,104.3889,"นครพนม","โพนสวรรค์"],[17.8391,104.0927,"นครพนม","นาทม"],[17.0701,104.4421,"นครพนม","วังยาง"],[16.5333,104.6233,"มุกดาหาร","เมืองมุกดาหาร"],[16.3398,104.5623,"มุกดาหาร","นิคมคำสร้อย"],[16.3109,104.8345,"มุกดาหาร","ดอนตาล"],[16.7835,104.3749,"มุกดาหาร","ดงหลวง"],[16.6124,104.3257,"มุกดาหาร","คำชะอี"],[16.7274,104.7255,"มุกดาหาร","หว้านใหญ่"],[16.4344,104.3855,"มุกดาหาร","หนองสูง"],[18.7875,98.9672,"เชียงใหม่","เมืองเชียงใหม่"],[18.3743,98.5765,"เชียงใหม่","จอมทอง"],[18.5739,98.3593,"เชียงใหม่","แม่แจ่ม"],[19.536,98.946,"เชียงใหม่","เชียงดาว"],[18.932,99.2523,"เชียงใหม่","ดอยสะเก็ด"],[19.1895,98.8672,"เชียงใหม่","แม่แตง"],[18.9539,98.8798,"เชียงใหม่","แม่ริม"],[18.9015,98.6502,"เชียงใหม่","สะเมิง"],[19.9094,99.1395,"เชียงใหม่","ฝาง"],[19.9613,99.3407,"เชียงใหม่","แม่อาย"],[19.2884,99.2166,"เชียงใหม่","พร้าว"],[18.609,98.8829,"เชียงใหม่","สันป่าตอง"],[18.7333,99.1588,"เชียงใหม่","สันกำแพง"],[18.9475,99.0379,"เชียงใหม่","สันทราย"],[18.7243,98.9002,"เชียงใหม่","หางดง"],[18.094,98.5169,"เชียงใหม่","ฮอด"],[17.9291,98.7139,"เชียงใหม่","ดอยเต่า"],[17.6451,98.3157,"เชียงใหม่","อมก๋อย"],[18.6911,99.0334,"เชียงใหม่","สารภี"],[19.5906,98.639,"เชียงใหม่","เวียงแหง"],[19.6965,99.1671,"เชียงใหม่","ไชยปราการ"],[18.674,98.6573,"เชียงใหม่","แม่วาง"],[18.727,99.2993,"เชียงใหม่","แม่ออน"],[18.5267,98.7728,"เชียงใหม่","ดอยหล่อ"],[19.0149,98.3028,"เชียงใหม่","กัลยาณิวัฒนา"],[18.5513,99.0698,"ลำพูน","เมืองลำพูน"],[18.3755,99.0568,"ลำพูน","แม่ทา"],[18.2707,98.8185,"ลำพูน","บ้านโฮ่ง"],[17.7958,98.9207,"ลำพูน","ลี้"],[18.0038,99.0445,"ลำพูน","ทุ่งหัวช้าง"],[18.4081,98.876,"ลำพูน","ป่าซาง"],[18.6473,99.148,"ลำพูน","บ้านธิ"],[18.4151,98.7574,"ลำพูน","เวียงหนองล่อง"],[18.394,99.5321,"ลำปาง","เมืองลำปาง"],[18.4085,99.8474,"ลำปาง","แม่เมาะ"],[18.138,99.3516,"ลำปาง","เกาะคา"],[18.0791,99.1847,"ลำปาง","เสริมงาม"],[18.773,99.9551,"ลำปาง","งาว"],[18.7379,99.6544,"ลำปาง","แจ้ห่ม"],[19.158,99.6437,"ลำปาง","วังเหนือ"],[17.5476,99.3006,"ลำปาง","เถิน"],[17.4907,99.0496,"ลำปาง","แม่พริก"],[18.089,99.5812,"ลำปาง","แม่ทะ"],[17.8898,99.3431,"ลำปาง","สบปราบ"],[18.3452,99.2965,"ลำปาง","ห้างฉัตร"],[18.8029,99.4486,"ลำปาง","เมืองปาน"],[17.6852,100.2273,"อุตรดิตถ์","เมืองอุตรดิตถ์"],[17.469,100.1178,"อุตรดิตถ์","ตรอน"],[17.8305,100.3985,"อุตรดิตถ์","ท่าปลา"],[17.6946,100.7103,"อุตรดิตถ์","น้ำปาด"],[18.015,100.8757,"อุตรดิตถ์","ฟากท่า"],[18.1238,101.0843,"อุตรดิตถ์","บ้านโคก"],[17.2914,100.1374,"อุตรดิตถ์","พิชัย"],[17.6577,100.0248,"อุตรดิตถ์","ลับแล"],[17.4968,100.3867,"อุตรดิตถ์","ทองแสนขัน"],[18.084,100.2894,"แพร่","เมืองแพร่"],[18.3269,100.3468,"แพร่","ร้องกวาง"],[18.1523,99.9022,"แพร่","ลอง"],[18.0258,100.1519,"แพร่","สูงเม่น"],[17.9124,100.0306,"แพร่","เด่นชัย"],[18.5623,100.2439,"แพร่","สอง"],[17.8748,99.679,"แพร่","วังชิ้น"],[18.2944,100.1267,"แพร่","หนองม่วงไข่"],[18.865,100.6596,"น่าน","เมืองน่าน"],[18.7112,101.0986,"น่าน","แม่จริม"],[18.8571,100.4466,"น่าน","บ้านหลวง"],[18.2832,100.7291,"น่าน","นาน้อย"],[19.171,100.9502,"น่าน","ปัว"],[19.1439,100.7504,"น่าน","ท่าวังผา"],[18.5604,100.7067,"น่าน","เวียงสา"],[19.4878,100.8935,"น่าน","ทุ่งช้าง"],[19.2993,100.9133,"น่าน","เชียงกลาง"],[18.137,100.6198,"น่าน","นาหมื่น"],[18.9198,100.9821,"น่าน","สันติสุข"],[19.126,101.1637,"น่าน","บ่อเกลือ"],[19.4125,100.6422,"น่าน","สองแคว"],[18.7998,100.8857,"น่าน","ภูเพียง"],[19.4885,101.153,"น่าน","เฉลิมพระเกียรติ"],[19.1507,99.8374,"พะเยา","เมืองพะเยา"],[19.3546,100.1405,"พะเยา","จุน"],[19.4837,100.3843,"พะเยา","เชียงคำ"],[18.938,100.2784,"พะเยา","เชียงม่วน"],[19.1268,100.0363,"พะเยา","ดอกคำใต้"],[19.2045,100.3864,"พะเยา","ปง"],[19.3727,99.792,"พะเยา","แม่ใจ"],[19.6415,100.3477,"พะเยา","ภูซาง"],[19.3202,99.9717,"พะเยา","ภูกามยาว"],[19.8777,99.7192,"เชียงราย","เมืองเชียงราย"],[19.8622,99.9779,"เชียงราย","เวียงชัย"],[20.1779,100.384,"เชียงราย","เชียงของ"],[19.6918,100.1726,"เชียงราย","เทิง"],[19.5665,99.7652,"เชียงราย","พาน"],[19.5159,99.9871,"เชียงราย","ป่าแดด"],[20.1644,99.9183,"เชียงราย","แม่จัน"],[20.2906,100.2382,"เชียงราย","เชียงแสน"],[20.3614,99.9132,"เชียงราย","แม่สาย"],[19.72,99.4832,"เชียงราย","แม่สรวย"],[19.2719,99.4508,"เชียงราย","เวียงป่าเป้า"],[19.8799,100.1627,"เชียงราย","พญาเม็งราย"],[20.0159,100.4788,"เชียงราย","เวียงแก่น"],[19.8835,100.2897,"เชียงราย","ขุนตาล"],[20.2507,99.6757,"เชียงราย","แม่ฟ้าหลวง"],[19.7787,99.7187,"เชียงราย","แม่ลาว"],[20.0124,100.0557,"เชียงราย","เวียงเชียงรุ้ง"],[20.1409,100.1706,"เชียงราย","ดอยหลวง"],[19.287,97.9805,"แม่ฮ่องสอน","เมืองแม่ฮ่องสอน"],[18.8427,97.916,"แม่ฮ่องสอน","ขุนยวม"],[19.3648,98.3736,"แม่ฮ่องสอน","ปาย"],[18.2969,97.7666,"แม่ฮ่องสอน","แม่สะเรียง"],[18.4652,97.9447,"แม่ฮ่องสอน","แม่ลาน้อย"],[17.904,97.8458,"แม่ฮ่องสอน","สบเมย"],[19.5924,98.2233,"แม่ฮ่องสอน","ปางมะผ้า"],[15.7045,100.0873,"นครสวรรค์","เมืองนครสวรรค์"],[15.5828,100.04,"นครสวรรค์","โกรกพระ"],[15.8403,100.2938,"นครสวรรค์","ชุมแสง"],[15.8818,100.6164,"นครสวรรค์","หนองบัว"],[16.0148,99.9898,"นครสวรรค์","บรรพตพิสัย"],[15.884,100.1106,"นครสวรรค์","เก้าเลี้ยว"],[15.2529,100.5316,"นครสวรรค์","ตาคลี"],[15.618,100.4359,"นครสวรรค์","ท่าตะโก"],[15.5587,100.7016,"นครสวรรค์","ไพศาลี"],[15.5005,100.2034,"นครสวรรค์","พยุหะคีรี"],[15.7722,99.7817,"นครสวรรค์","ลาดยาว"],[15.3882,100.4767,"นครสวรรค์","ตากฟ้า"],[15.8317,99.3973,"นครสวรรค์","แม่วงก์"],[15.6806,99.4222,"นครสวรรค์","แม่เปิน"],[15.6647,99.5571,"นครสวรรค์","ชุมตาบง"],[15.387,100.0154,"อุทัยธานี","เมืองอุทัยธานี"],[15.505,99.8068,"อุทัยธานี","ทัพทัน"],[15.6043,99.7561,"อุทัยธานี","สว่างอารมณ์"],[15.3674,99.7699,"อุทัยธานี","หนองฉาง"],[15.3642,99.9499,"อุทัยธานี","หนองขาหย่าง"],[15.3701,99.193,"อุทัยธานี","บ้านไร่"],[15.5573,99.4188,"อุทัยธานี","ลานสัก"],[15.2919,99.5856,"อุทัยธานี","ห้วยคต"],[16.4199,99.5062,"กำแพงเพชร","เมืองกำแพงเพชร"],[16.4447,99.8496,"กำแพงเพชร","ไทรงาม"],[16.2584,99.2043,"กำแพงเพชร","คลองลาน"],[16.0118,99.6297,"กำแพงเพชร","ขาณุวรลักษบุรี"],[16.2355,99.6912,"กำแพงเพชร","คลองขลุง"],[16.7151,99.5657,"กำแพงเพชร","พรานกระต่าย"],[16.6157,99.8249,"กำแพงเพชร","ลานกระบือ"],[16.3001,99.8551,"กำแพงเพชร","ทรายทองวัฒนา"],[16.024,99.2571,"กำแพงเพชร","ปางศิลาทอง"],[16.2302,99.961,"กำแพงเพชร","บึงสามัคคี"],[16.58,99.3562,"กำแพงเพชร","โกสัมพีนคร"],[16.887,99.1386,"ตาก","เมืองตาก"],[17.1598,99.1521,"ตาก","บ้านตาก"],[17.4825,98.6104,"ตาก","สามเงา"],[17.0607,98.5806,"ตาก","แม่ระมาด"],[17.467,98.1768,"ตาก","ท่าสองยาง"],[16.7557,98.6971,"ตาก","แม่สอด"],[16.4552,98.8459,"ตาก","พบพระ"],[15.7847,98.8522,"ตาก","อุ้มผาง"],[16.6159,99.1329,"ตาก","วังเจ้า"],[17.0149,99.7856,"สุโขทัย","เมืองสุโขทัย"],[17.0276,99.5107,"สุโขทัย","บ้านด่านลานหอย"],[16.8256,99.7486,"สุโขทัย","คีรีมาศ"],[16.9419,99.9974,"สุโขทัย","กงไกรลาศ"],[17.5884,99.6732,"สุโขทัย","ศรีสัชนาลัย"],[17.1766,99.7411,"สุโขทัย","ศรีสำโรง"],[17.3284,99.8086,"สุโขทัย","สวรรคโลก"],[17.386,99.9862,"สุโขทัย","ศรีนคร"],[17.3769,99.5346,"สุโขทัย","ทุ่งเสลี่ยม"],[16.8046,100.2481,"พิษณุโลก","เมืองพิษณุโลก"],[17.1294,100.8418,"พิษณุโลก","นครไทย"],[17.422,100.6975,"พิษณุโลก","ชาติตระการ"],[16.7439,100.0156,"พิษณุโลก","บางระกำ"],[16.6141,100.3454,"พิษณุโลก","บางกระทุ่ม"],[17.0648,100.1674,"พิษณุโลก","พรหมพิราม"],[17.16,100.395,"พิษณุโลก","วัดโบสถ์"],[16.8502,100.6077,"พิษณุโลก","วังทอง"],[16.5573,100.7181,"พิษณุโลก","เนินมะปราง"],[16.4029,100.3724,"พิจิตร","เมืองพิจิตร"],[16.3804,100.5812,"พิจิตร","วังทรายพูน"],[16.3209,100.1824,"พิจิตร","โพธิ์ประทับช้าง"],[16.1993,100.3931,"พิจิตร","ตะพานหิน"],[16.0445,100.4376,"พิจิตร","บางมูลนาก"],[16.0595,100.2335,"พิจิตร","โพทะเล"],[16.4806,100.207,"พิจิตร","สามง่าม"],[16.1917,100.6055,"พิจิตร","ทับคล้อ"],[16.5095,100.5047,"พิจิตร","สากเหล็ก"],[16.1732,100.1109,"พิจิตร","บึงนาราง"],[15.9995,100.5681,"พิจิตร","ดงเจริญ"],[16.5243,100.0996,"พิจิตร","วชิรบารมี"],[16.3676,101.193,"เพชรบูรณ์","เมืองเพชรบูรณ์"],[16.1122,100.7832,"เพชรบูรณ์","ชนแดน"],[16.742,101.3055,"เพชรบูรณ์","หล่มสัก"],[16.9922,101.2724,"เพชรบูรณ์","หล่มเก่า"],[15.6767,101.0912,"เพชรบูรณ์","วิเชียรบุรี"],[15.4469,101.113,"เพชรบูรณ์","ศรีเทพ"],[16.0291,101.1802,"เพชรบูรณ์","หนองไผ่"],[15.8262,100.9974,"เพชรบูรณ์","บึงสามพัน"],[16.8465,101.5966,"เพชรบูรณ์","น้ำหนาว"],[16.3495,100.8292,"เพชรบูรณ์","วังโป่ง"],[16.6869,101.0217,"เพชรบูรณ์","เขาค้อ"],[13.5446,99.7488,"ราชบุรี","เมืองราชบุรี"],[13.6123,99.5612,"ราชบุรี","จอมบึง"],[13.5391,99.3425,"ราชบุรี","สวนผึ้ง"],[13.5648,99.973,"ราชบุรี","ดำเนินสะดวก"],[13.8543,99.8619,"ราชบุรี","บ้านโป่ง"],[13.6834,99.9873,"ราชบุรี","บางแพ"],[13.7027,99.777,"ราชบุรี","โพธาราม"],[13.3563,99.6932,"ราชบุรี","ปากท่อ"],[13.4499,99.8704,"ราชบุรี","วัดเพลง"],[13.3316,99.4096,"ราชบุรี","บ้านคา"],[14.0513,99.4478,"กาญจนบุรี","เมืองกาญจนบุรี"],[14.2382,98.9251,"กาญจนบุรี","ไทรโยค"],[14.3823,99.4431,"กาญจนบุรี","บ่อพลอย"],[14.6495,99.1143,"กาญจนบุรี","ศรีสวัสดิ์"],[13.9541,99.8042,"กาญจนบุรี","ท่ามะกา"],[13.9343,99.6405,"กาญจนบุรี","ท่าม่วง"],[14.8591,98.4402,"กาญจนบุรี","ทองผาภูมิ"],[15.257,98.5618,"กาญจนบุรี","สังขละบุรี"],[14.1476,99.6767,"กาญจนบุรี","พนมทวน"],[14.5919,99.6918,"กาญจนบุรี","เลาขวัญ"],[13.8401,99.3285,"กาญจนบุรี","ด่านมะขามเตี้ย"],[14.6855,99.4401,"กาญจนบุรี","หนองปรือ"],[14.3509,99.6881,"กาญจนบุรี","ห้วยกระเจา"],[14.4722,100.1081,"สุพรรณบุรี","เมืองสุพรรณบุรี"],[14.8655,100.0762,"สุพรรณบุรี","เดิมบางนางบวช"],[14.8921,99.5425,"สุพรรณบุรี","ด่านช้าง"],[14.3454,100.1326,"สุพรรณบุรี","บางปลาม้า"],[14.6511,100.1571,"สุพรรณบุรี","ศรีประจันต์"],[14.6477,99.9388,"สุพรรณบุรี","ดอนเจดีย์"],[14.2026,100.0182,"สุพรรณบุรี","สองพี่น้อง"],[14.7613,100.0844,"สุพรรณบุรี","สามชุก"],[14.4264,99.8876,"สุพรรณบุรี","อู่ทอง"],[14.7771,99.8149,"สุพรรณบุรี","หนองหญ้าไซ"],[13.8185,100.0442,"นครปฐม","เมืองนครปฐม"],[14.0191,99.9479,"นครปฐม","กำแพงแสน"],[13.8137,100.1818,"นครปฐม","นครชัยศรี"],[13.9614,100.0673,"นครปฐม","ดอนตูม"],[14.0347,100.1911,"นครปฐม","บางเลน"],[13.7262,100.2433,"นครปฐม","สามพราน"],[13.8341,100.2892,"นครปฐม","พุทธมณฑล"],[13.533,100.2771,"สมุทรสาคร","เมืองสมุทรสาคร"],[13.6637,100.261,"สมุทรสาคร","กระทุ่มแบน"],[13.585,100.1105,"สมุทรสาคร","บ้านแพ้ว"],[13.3959,99.9934,"สมุทรสงคราม","เมืองสมุทรสงคราม"],[13.4779,99.9409,"สมุทรสงคราม","บางคนที"],[13.363,99.9007,"สมุทรสงคราม","อัมพวา"],[13.0712,100.0024,"เพชรบุรี","เมืองเพชรบุรี"],[13.2305,99.8149,"เพชรบุรี","เขาย้อย"],[13.1379,99.5648,"เพชรบุรี","หนองหญ้าปล้อง"],[12.7692,99.9121,"เพชรบุรี","ชะอำ"],[12.8086,99.7738,"เพชรบุรี","ท่ายาง"],[13.0529,99.855,"เพชรบุรี","บ้านลาด"],[13.152,100.0081,"เพชรบุรี","บ้านแหลม"],[12.8534,99.4711,"เพชรบุรี","แก่งกระจาน"],[11.859,99.7184,"ประจวบคีรีขันธ์","เมืองประจวบคีรีขันธ์"],[12.1111,99.7582,"ประจวบคีรีขันธ์","กุยบุรี"],[11.5459,99.5608,"ประจวบคีรีขันธ์","ทับสะแก"],[11.3015,99.4366,"ประจวบคีรีขันธ์","บางสะพาน"],[11.0875,99.3426,"ประจวบคีรีขันธ์","บางสะพานน้อย"],[12.4057,99.8686,"ประจวบคีรีขันธ์","ปราณบุรี"],[12.4948,99.7003,"ประจวบคีรีขันธ์","หัวหิน"],[12.2406,99.8318,"ประจวบคีรีขันธ์","สามร้อยยอด"],[8.4251,99.9567,"นครศรีธรรมราช","นครศรีธรรมราช"],[8.5488,99.7885,"นครศรีธรรมราช","พรหมคีรี"],[8.3772,99.776,"นครศรีธรรมราช","ลานสกา"],[8.4993,99.4864,"นครศรีธรรมราช","ฉวาง"],[8.6024,99.5958,"นครศรีธรรมราช","พิปูน"],[8.1194,100.1639,"นครศรีธรรมราช","เชียรใหญ่"],[7.9824,99.986,"นครศรีธรรมราช","ชะอวด"],[8.7066,99.8955,"นครศรีธรรมราช","ท่าศาลา"],[8.0812,99.6426,"นครศรีธรรมราช","ทุ่งสง"],[8.282,99.5389,"นครศรีธรรมราช","นาบอน"],[8.2905,99.407,"นครศรีธรรมราช","ทุ่งใหญ่"],[8.3461,100.1643,"นครศรีธรรมราช","ปากพนัง"],[8.1957,99.9081,"นครศรีธรรมราช","ร่อนพิบูลย์"],[8.9652,99.8033,"นครศรีธรรมราช","สิชล"],[9.2023,99.8098,"นครศรีธรรมราช","ขนอม"],[8.0269,100.2555,"นครศรีธรรมราช","หัวไทร"],[8.0093,99.4932,"นครศรีธรรมราช","บางขัน"],[8.4701,99.3691,"นครศรีธรรมราช","ถ้ำพรรณรา"],[8.0789,99.8681,"นครศรีธรรมราช","จุฬาภรณ์"],[8.3252,99.9291,"นครศรีธรรมราช","พระพรหม"],[8.7607,99.6559,"นครศรีธรรมราช","นบพิตำ"],[8.363,99.6095,"นครศรีธรรมราช","ช้างกลาง"],[8.16,100.0599,"นครศรีธรรมราช","เฉลิมพระเกียรติ"],[8.1476,98.8707,"กระบี่","เมืองกระบี่"],[8.2846,99.1216,"กระบี่","เขาพนม"],[7.7728,99.0797,"กระบี่","เกาะลันตา"],[7.9184,99.209,"กระบี่","คลองท่อม"],[8.3919,98.7924,"กระบี่","อ่าวลึก"],[8.5495,98.8438,"กระบี่","ปลายพระยา"],[8.0364,99.3362,"กระบี่","ลำทับ"],[8.0552,99.0216,"กระบี่","เหนือคลอง"],[8.494,98.4794,"พังงา","เมืองพังงา"],[8.134,98.6092,"พังงา","เกาะยาว"],[8.7488,98.4771,"พังงา","กะปง"],[8.2952,98.3691,"พังงา","ตะกั่วทุ่ง"],[8.8059,98.3296,"พังงา","ตะกั่วป่า"],[9.1448,98.415,"พังงา","คุระบุรี"],[8.5184,98.6107,"พังงา","ทับปุด"],[8.4774,98.2999,"พังงา","ท้ายเหมือง"],[7.8671,98.3373,"ภูเก็ต","เมืองภูเก็ต"],[7.9217,98.3212,"ภูเก็ต","กะทู้"],[8.0712,98.3569,"ภูเก็ต","ถลาง"],[9.0999,99.3295,"สุราษฎร์ธานี","เมืองสุราษฎร์ธานี"],[9.0815,99.5338,"สุราษฎร์ธานี","กาญจนดิษฐ์"],[9.1838,99.6874,"สุราษฎร์ธานี","ดอนสัก"],[9.5013,99.9957,"สุราษฎร์ธานี","เกาะสมุย"],[9.7349,100.0305,"สุราษฎร์ธานี","เกาะพะงัน"],[9.4441,99.0693,"สุราษฎร์ธานี","ไชยา"],[9.5965,98.9745,"สุราษฎร์ธานี","ท่าชนะ"],[8.9945,98.9758,"สุราษฎร์ธานี","คีรีรัฐนิคม"],[9.118,98.6454,"สุราษฎร์ธานี","บ้านตาขุน"],[8.8054,98.7426,"สุราษฎร์ธานี","พนม"],[9.3584,98.88,"สุราษฎร์ธานี","ท่าฉาง"],[8.8333,99.4245,"สุราษฎร์ธานี","บ้านนาสาร"],[8.896,99.2636,"สุราษฎร์ธานี","บ้านนาเดิม"],[8.7604,99.0749,"สุราษฎร์ธานี","เคียนซา"],[8.5887,99.3491,"สุราษฎร์ธานี","เวียงสระ"],[8.5093,99.201,"สุราษฎร์ธานี","พระแสง"],[9.0244,99.1818,"สุราษฎร์ธานี","พุนพิน"],[8.4587,99.0713,"สุราษฎร์ธานี","ชัยบุรี"],[9.2434,98.8502,"สุราษฎร์ธานี","วิภาวดี"],[9.8996,98.6486,"ระนอง","เมืองระนอง"],[10.0724,98.7604,"ระนอง","ละอุ่น"],[9.5807,98.6328,"ระนอง","กะเปอร์"],[10.4943,98.8633,"ระนอง","กระบุรี"],[9.4356,98.554,"ระนอง","สุขสำราญ"],[10.4515,99.0629,"ชุมพร","เมืองชุมพร"],[10.7851,99.0587,"ชุมพร","ท่าแซะ"],[10.7728,99.3225,"ชุมพร","ปะทิว"],[9.9335,99.064,"ชุมพร","หลังสวน"],[9.7607,99.0139,"ชุมพร","ละแม"],[9.8029,98.7804,"ชุมพร","พะโต๊ะ"],[10.2445,99.0538,"ชุมพร","สวี"],[10.0989,99.0392,"ชุมพร","ทุ่งตะโก"],[7.1235,100.6078,"สงขลา","เมืองสงขลา"],[7.493,100.414,"สงขลา","สทิงพระ"],[6.9192,100.7105,"สงขลา","จะนะ"],[6.6209,100.6686,"สงขลา","นาทวี"],[6.7968,100.9304,"สงขลา","เทพา"],[6.5007,100.8927,"สงขลา","สะบ้าย้อย"],[7.7765,100.2857,"สงขลา","ระโนด"],[7.6064,100.2957,"สงขลา","กระแสสินธุ์"],[7.0636,100.191,"สงขลา","รัตภูมิ"],[6.6577,100.4456,"สงขลา","สะเดา"],[6.9871,100.3628,"สงขลา","หาดใหญ่"],[6.9495,100.5563,"สงขลา","นาหม่อม"],[7.1937,100.3994,"สงขลา","ควนเนียง"],[7.0895,100.4401,"สงขลา","บางกล่ำ"],[7.2725,100.4725,"สงขลา","สิงหนคร"],[6.8589,100.3596,"สงขลา","คลองหอยโข่ง"],[6.614,100.06,"สตูล","เมืองสตูล"],[6.7628,100.1346,"สตูล","ควนโดน"],[6.9592,100.0515,"สตูล","ควนกาหลง"],[6.8013,99.9252,"สตูล","ท่าแพ"],[6.9251,99.772,"สตูล","ละงู"],[7.08,99.7929,"สตูล","ทุ่งหว้า"],[7.0076,99.9379,"สตูล","มะนัง"],[7.5921,99.5776,"ตรัง","เมืองตรัง"],[7.4137,99.4847,"ตรัง","กันตัง"],[7.4271,99.7423,"ตรัง","ย่านตาขาว"],[7.2453,99.7857,"ตรัง","ปะเหลียน"],[7.6127,99.3221,"ตรัง","สิเกา"],[7.7897,99.6015,"ตรัง","ห้วยยอด"],[7.7538,99.3978,"ตรัง","วังวิเศษ"],[7.5586,99.7546,"ตรัง","นาโยง"],[7.9291,99.6387,"ตรัง","รัษฎา"],[7.2287,99.5858,"ตรัง","หาดสำราญ"],[7.5882,100.1097,"พัทลุง","เมืองพัทลุง"],[7.4217,99.935,"พัทลุง","กงหรา"],[7.4664,100.1037,"พัทลุง","เขาชัยสน"],[7.2859,100.0307,"พัทลุง","ตะโหมด"],[7.7547,100.0633,"พัทลุง","ควนขนุน"],[7.3786,100.3001,"พัทลุง","ปากพะยูน"],[7.6933,99.8538,"พัทลุง","ศรีบรรพต"],[7.2362,100.1662,"พัทลุง","ป่าบอน"],[7.4161,100.1912,"พัทลุง","บางแก้ว"],[7.8246,99.8696,"พัทลุง","ป่าพะยอม"],[7.5611,99.9042,"พัทลุง","ศรีนครินทร์"],[6.8537,101.2761,"ปัตตานี","เมืองปัตตานี"],[6.6987,101.1262,"ปัตตานี","โคกโพธิ์"],[6.7808,101.1973,"ปัตตานี","หนองจิก"],[6.8094,101.5221,"ปัตตานี","ปะนาเระ"],[6.6885,101.387,"ปัตตานี","มายอ"],[6.6403,101.4627,"ปัตตานี","ทุ่งยางแดง"],[6.7029,101.5783,"ปัตตานี","สายบุรี"],[6.621,101.6657,"ปัตตานี","ไม้แก่น"],[6.8549,101.4027,"ปัตตานี","ยะหริ่ง"],[6.6988,101.3094,"ปัตตานี","ยะรัง"],[6.6132,101.5393,"ปัตตานี","กะพ้อ"],[6.6648,101.2316,"ปัตตานี","แม่ลาน"],[6.564,101.2315,"ยะลา","เมืองยะลา"],[5.8357,101.1913,"ยะลา","เบตง"],[6.2609,101.253,"ยะลา","บันนังสตา"],[6.055,101.2514,"ยะลา","ธารโต"],[6.4243,101.1374,"ยะลา","ยะหา"],[6.4705,101.434,"ยะลา","รามัน"],[6.3597,101.0022,"ยะลา","กาบัง"],[6.3935,101.2634,"ยะลา","กรงปินัง"],[6.43,101.8141,"นราธิวาส","เมืองนราธิวาส"],[6.2389,102.0102,"นราธิวาส","ตากใบ"],[6.5533,101.658,"นราธิวาส","บาเจาะ"],[6.4234,101.7127,"นราธิวาส","ยี่งอ"],[6.2436,101.6939,"นราธิวาส","ระแงะ"],[6.3717,101.5246,"นราธิวาส","รือเสาะ"],[6.1902,101.5069,"นราธิวาส","ศรีสาคร"],[5.8914,101.8703,"นราธิวาส","แว้ง"],[5.9107,101.7225,"นราธิวาส","สุคิริน"],[6.069,101.9861,"นราธิวาส","สุไหงโก-ลก"],[6.1276,101.9015,"นราธิวาส","สุไหงปาดี"],[6.0401,101.5922,"นราธิวาส","จะแนะ"],[6.2141,101.8398,"นราธิวาส","เจาะไอร้อง"]];
+let selectedAreaLabel = '';
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) ** 2
+        + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function updateAffectedAreasBar(centerLat, centerLon, radiusKm, targetLabel = '') {
+    const el = document.getElementById('affectedAreasBar');
+    if (!el) return;
+
+    const lbl = (targetLabel || selectedAreaLabel || '').trim();
+    const isNationwide = radiusKm >= 350 || lbl.includes('ทั้งประเทศ') || lbl.includes('ทั่วประเทศ');
+    if (isNationwide) {
+        el.innerHTML = '<strong>พื้นที่ที่ได้รับผลกระทบ:</strong> ทั่วประเทศ';
+        return;
+    }
+
+    if (!Number.isFinite(centerLat) || !Number.isFinite(centerLon) || !Number.isFinite(radiusKm)) {
+        el.innerHTML = lbl
+            ? `<strong>พื้นที่เป้าหมาย:</strong> ${lbl}`
+            : '<strong>พื้นที่ที่ได้รับผลกระทบ:</strong> รอการคำนวณหรือเลือกพื้นที่จากแผนที่';
+        return;
+    }
+
+    const matched = [];
+    let nearest = null;
+    let nearestDist = Infinity;
+
+    for (let i = 0; i < THAILAND_AREAS.length; i++) {
+        const [aLat, aLon, prov, amp] = THAILAND_AREAS[i];
+        const d = haversineKm(centerLat, centerLon, aLat, aLon);
+        if (d < nearestDist) {
+            nearestDist = d;
+            nearest = { prov, amp, d };
+        }
+        if (d <= radiusKm) {
+            matched.push({ prov, amp, d });
+        }
+    }
+
+    if (!matched.length && nearest && nearest.d <= 45) {
+        matched.push(nearest);
+    }
+
+    const targetPrefix = (lbl && !lbl.startsWith('วงกลมเลือกเอง') && !lbl.startsWith('มุมมองแผนที่'))
+        ? `<strong>พื้นที่เลือก:</strong> ${lbl} &nbsp;|&nbsp; `
+        : '';
+
+    if (!matched.length) {
+        el.innerHTML = `${targetPrefix}<strong>พื้นที่ที่ได้รับผลกระทบ:</strong> นอกขอบเขตประเทศไทย (Lat ${centerLat.toFixed(2)}, Lon ${centerLon.toFixed(2)}, R=${Math.round(radiusKm)} กม.)`;
+        return;
+    }
+
+    const byProv = new Map();
+    matched.sort((a, b) => a.d - b.d).forEach(m => {
+        if (!byProv.has(m.prov)) byProv.set(m.prov, []);
+        const arr = byProv.get(m.prov);
+        if (!arr.includes(m.amp)) arr.push(m.amp);
+    });
+
+    const provEntries = Array.from(byProv.entries());
+    const maxProvs = 6;
+    const parts = provEntries.slice(0, maxProvs).map(([prov, amps]) => {
+        if (amps.length <= 6) return `${prov} (${amps.join(', ')})`;
+        return `${prov} (${amps.slice(0, 5).join(', ')} และอีก ${amps.length - 5} อำเภอ)`;
+    });
+    if (provEntries.length > maxProvs) {
+        parts.push(`และอีก ${provEntries.length - maxProvs} จังหวัด (รวม ${matched.length} อำเภอ/เขต)`);
+    }
+
+    el.innerHTML = `${targetPrefix}<strong>พื้นที่ที่ได้รับผลกระทบ (R=${Math.round(radiusKm)} กม.):</strong> ${parts.join(' · ')}`;
+}
+
+let lastAglProfile = null;
+window.__wormholeTensor3D = null;
+
+// 3D Canvas camera state
+let camYaw = 0.62;
+let camPitch = 0.42;
+let camZoom = 1.0;
+
+const elStatus = document.getElementById('statusText');
+const elDataSource = document.getElementById('dataSourceSelect');
+const elWeatherModel = document.getElementById('weatherModelSelect');
+const elBottomLevel = document.getElementById('bottomLevelSelect');
+const elLat = document.getElementById('inputLat');
+const elLon = document.getElementById('inputLon');
+const elRadiusKm = document.getElementById('inputRadiusKm');
+const elHour = document.getElementById('forecastHourSelect');
+const elBtnCompute = document.getElementById('btnCompute');
+const elBtnSync = document.getElementById('btnSyncFootprint');
+const elGridViewSelect = document.getElementById('gridLayerViewSelect');
+const elTableBody = document.getElementById('profileTableBody');
+const elMatrixGrid = document.getElementById('matrixVisualGrid');
+const elMetaTime = document.getElementById('metaTime');
+const elApiStats = document.getElementById('apiStats');
+
+const kpiStagnation = document.getElementById('kpiStagnation');
+const kpiStagnationNote = document.getElementById('kpiStagnationNote');
+const kpiCoreWind = document.getElementById('kpiCoreWind');
+const kpiThroatShear = document.getElementById('kpiThroatShear');
+const kpiBottomDiv = document.getElementById('kpiBottomDiv');
+const kpiTopDiv = document.getElementById('kpiTopDiv');
+const kpiDetG = document.getElementById('kpiDetG');
+const kpiEigen = document.getElementById('kpiEigen');
+
+const elTensor3dDim = document.getElementById('tensor3dDim');
+const elMatrixG3DBox = document.getElementById('matrixG3DBox');
+const elInvEigen3D = document.getElementById('invEigen3D');
+const elInvI123 = document.getElementById('invI123');
+const elInvQCriterion = document.getElementById('invQCriterion');
+const elInvOmegaHel = document.getElementById('invOmegaHel');
+
+const elSciFtle = document.getElementById('sciFtle');
+const elSciRi = document.getElementById('sciRi');
+const elSciN2 = document.getElementById('sciN2');
+const elSciPV = document.getElementById('sciPV');
+const elSciVerdict = document.getElementById('sciVerdictBox');
+const canvas3d = document.getElementById('wormhole3dCanvas');
+const aglCanvas = document.getElementById('aglLayersCanvas');
+
+function setStatus(text, cls = '') {
+    elStatus.textContent = text;
+    elStatus.className = 'status-pill ' + cls;
+}
+
+// สเต็ปความละเอียดสำหรับวงกลม Manual (0.125° -> 0.20° -> 0.25° -> 0.30° -> 0.50°)
+function getManualStepDeg(radiusKm) {
+    if (radiusKm <= 45) return 0.125;
+    if (radiusKm <= 70) return 0.20;
+    if (radiusKm <= 90) return 0.25;
+    if (radiusKm <= 120) return 0.30;
+    return 0.50;
+}
+
+// 1. สร้างพิกัดเมทริกซ์ (x, y) ขนาด N×N ตาม S / M / L
+function buildWormholeCoordinates(centerLat, centerLon, radiusMeters, sizeKey) {
+    const spec = SIZE_SPECS[sizeKey] || SIZE_SPECS.M;
+    const N = spec.gridSize;
+    const halfIdx = (N - 1) / 2;
+
+    // Dynamic Grid: ยิ่งระดับซูมลึก (z0 -> z8) หรือรัศมีเล็กลง ระยะกริดยิ่งละเอียดขึ้นตามสัดส่วนเดียวกับ 6 Gaps
+    const zScale = Math.max(1000, Math.min(2200000, radiusMeters));
+    const stepMeters = Math.max(zScale / Math.max(halfIdx + 0.5, 1), 300);
+    const stepLat = stepMeters / 111320;
+    const cosLat = Math.max(Math.cos(centerLat * Math.PI / 180), 0.15);
+    const stepLon = stepMeters / (111320 * cosLat);
+
+    const points = [];
+    for (let yIdx = 0; yIdx < N; yIdx++) {
+        const dy = yIdx - halfIdx;
+        const lat = Number((centerLat + dy * stepLat).toFixed(4));
+        const yMeters = dy * stepMeters;
+        for (let xIdx = 0; xIdx < N; xIdx++) {
+            const dx = xIdx - halfIdx;
+            const lon = Number((centerLon + dx * stepLon).toFixed(4));
+            const xMeters = dx * stepMeters;
+            const isThroat = Math.abs(dy) <= spec.throatRadius && Math.abs(dx) <= spec.throatRadius;
+            const isCore = dx === 0 && dy === 0;
+            points.push({ xIdx, yIdx, dx, dy, xMeters, yMeters, lat, lon, isThroat, isCore });
+        }
+    }
+
+    const radiusKmVal = radiusMeters / 1000;
+    activeZoomIdx = inferZoomIdxFromRadiusKm(radiusKmVal);
+    return {
+        sizeKey,
+        N,
+        stepDeg: getManualStepDeg(radiusKmVal),
+        zoomIdx: activeZoomIdx,
+        centerLat,
+        centerLon,
+        stepMeters,
+        stepLat,
+        stepLon,
+        dxMeters: stepMeters,
+        dyMeters: stepMeters,
+        points
+    };
+}
+
+function windToUV(speedMs, dirDeg) {
+    if (typeof speedMs !== 'number' || typeof dirDeg !== 'number') {
+        return { u: 0, v: 0 };
+    }
+    const rad = (dirDeg * Math.PI) / 180;
+    return {
+        u: -speedMs * Math.sin(rad),
+        v: -speedMs * Math.cos(rad)
+    };
+}
+
+const MT_CACHE_TTL_MS = 60 * 60 * 1000; // แคชข้อมูล GFS/AQ ไว้ 60 นาที (GFS อัปเดตทุก 6 ชม.) ลดการยิงซ้ำจนติด HTTP 429
+const MT_GFS_MEM_CACHE = new Map();
+const MT_AQ_MEM_CACHE = new Map();
+
+async function fetchWith429Retry(url, label = 'Open-Meteo') {
+    const delays = [5000, 15000, 35000];
+    let res = await fetch(url);
+    for (let i = 0; res.status === 429 && i < delays.length; i++) {
+        const raHdr = Number(res.headers?.get?.('Retry-After'));
+        const waitMs = Number.isFinite(raHdr) && raHdr > 0 ? Math.min(65000, raHdr * 1000) : delays[i];
+        const totalSec = Math.ceil(waitMs / 1000);
+        for (let s = totalSec; s > 0; s--) {
+            if (typeof setStatus === 'function') {
+                setStatus(`โควต้า ${label} เต็มชั่วคราว รอ ${s} วิ (รอบ ${i + 1}/${delays.length})...`, 'busy');
+            }
+            await new Promise(r => setTimeout(r, 1000));
+        }
+        res = await fetch(url);
+    }
+    return res;
+}
+
+function readMtCache(memMap, lsPrefix, key, allowStale = false) {
+    const now = Date.now();
+    const mem = memMap.get(key);
+    if (mem && (allowStale || (now - mem.ts) < MT_CACHE_TTL_MS)) return mem.data;
+    try {
+        const raw = localStorage.getItem(lsPrefix + key);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.data && (allowStale || (now - (parsed.ts || 0)) < MT_CACHE_TTL_MS)) {
+                memMap.set(key, parsed);
+                return parsed.data;
+            }
+        }
+    } catch (_) {}
+    return null;
+}
+
+function writeMtCache(memMap, lsPrefix, key, data) {
+    const entry = { ts: Date.now(), data };
+    memMap.set(key, entry);
+    try {
+        localStorage.setItem(lsPrefix + key, JSON.stringify(entry));
+    } catch (_) {
+        // ถ้า localStorage เต็ม ล้างเฉพาะแคช mt_ เก่าแล้วลองใหม่
+        try {
+            Object.keys(localStorage).filter(k => k.startsWith('mt_')).forEach(k => localStorage.removeItem(k));
+            localStorage.setItem(lsPrefix + key, JSON.stringify(entry));
+        } catch (__) {}
+    }
+}
+
+// 2. ยิง Open-Meteo GFS แบบ Batch 1 Call (ใช้ 5x5 = 25 จุด แล้วขยายเป็น 7x7 เพื่อลดโควต้า 50% และป้องกัน HTTP 429)
+async function fetchOpenMeteoBatch(grid, bottomLevel, hourOffset) {
+    const levelsAsc = [bottomLevel, ...THROAT_LEVELS, TOP_LEVEL];
+    const vars = [];
+    levelsAsc.forEach(lvl => {
+        vars.push(
+            `wind_speed_${lvl}hPa`,
+            `wind_direction_${lvl}hPa`,
+            `geopotential_height_${lvl}hPa`,
+            `temperature_${lvl}hPa`
+        );
+    });
+    vars.push('temperature_2m', 'cloud_cover', 'rain');
+
+    const cLat = (grid.centerLat ?? grid.points[0]?.lat ?? 0).toFixed(2);
+    const cLon = (grid.centerLon ?? grid.points[0]?.lon ?? 0).toFixed(2);
+    const fDays = hourOffset <= 18 ? 1 : 2;
+    const { modelId, tierLabel } = resolveDynamicWeatherModel(grid);
+    const cacheKey = `${cLat}_${cLon}_${grid.N}x${grid.N}_${modelId}_${bottomLevel}_d${fDays}_v5`;
+
+    const dataSrc = elDataSource?.value || 'cloudflare_kv';
+    if ((dataSrc === 'cloudflare_kv' || dataSrc === 'simulated_0125') && window.ECD_MASTER_CACHE) {
+        if (dataSrc === 'cloudflare_kv' && typeof window.ECD_MASTER_CACHE.ensureCloudflareSynced === 'function') {
+            await window.ECD_MASTER_CACHE.ensureCloudflareSynced();
+        }
+        list = window.ECD_MASTER_CACHE.sliceForWormhole(grid.points, levelsAsc, fDays);
+    } else {
+        list = readMtCache(MT_GFS_MEM_CACHE, 'mt_gfs_', cacheKey, false);
+    }
+    if (!list) {
+        // ดึงพิกัดตรงตามขนาดกริดจริง 3x3 (9 จุด), 5x5 (25 จุด) หรือ 7x7 (49 จุด) โดยไม่ต้อง Interpolate
+        const apiPts = grid.points;
+        const lats = apiPts.map(p => p.lat).join(',');
+        const lons = apiPts.map(p => p.lon).join(',');
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}`
+            + `&hourly=${vars.join(',')}`
+            + `&models=${encodeURIComponent(modelId)}&wind_speed_unit=ms&forecast_days=${fDays}&timezone=Asia%2FBangkok`;
+
+        const res = await fetchWith429Retry(url, `Open-Meteo ${tierLabel}`);
+        if (!res.ok) {
+            const stale = readMtCache(MT_GFS_MEM_CACHE, 'mt_gfs_', cacheKey, true);
+            if (stale) {
+                list = stale;
+            } else {
+                throw new Error(`Open-Meteo HTTP ${res.status}`);
+            }
+        } else {
+            const json = await res.json();
+            list = Array.isArray(json) ? json : [json];
+            if (list.length !== apiPts.length) {
+                throw new Error(`ได้รับพิกัด ${list.length} จากที่ขอ ${apiPts.length} จุด`);
+            }
+            writeMtCache(MT_GFS_MEM_CACHE, 'mt_gfs_', cacheKey, list);
+        }
+    }
+
+    const times = list[0]?.hourly?.time || [];
+    const nowMs = Date.now() + hourOffset * 3600 * 1000;
+    let timeIdx = 0;
+    let bestDiff = Infinity;
+    times.forEach((t, idx) => {
+        const diff = Math.abs(new Date(t).getTime() - nowMs);
+        if (diff < bestDiff) {
+            bestDiff = diff;
+            timeIdx = idx;
+        }
+    });
+
+    const elevs = list
+        .map(item => item?.elevation)
+        .filter(v => typeof v === 'number' && Number.isFinite(v));
+    const avgElevation = elevs.length ? elevs.reduce((a, b) => a + b, 0) / elevs.length : 0;
+
+    const avgHourlyField = (field) => {
+        const vals = list.map(item => item?.hourly?.[field]?.[timeIdx]).filter(v => typeof v === 'number' && Number.isFinite(v));
+        return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    };
+    const avgTemp2m = avgHourlyField('temperature_2m');
+    const dataBankEntry = {
+        temp2m: avgTemp2m,
+        cloudCover: avgHourlyField('cloud_cover'),
+        rain: avgHourlyField('rain'),
+        precipitation: avgHourlyField('rain'),
+        elevation: avgElevation,
+        timeLabel: times[timeIdx] || 'ล่าสุด'
+    };
+
+    return {
+        levelsAsc,
+        timeLabel: times[timeIdx] || 'ล่าสุด',
+        datasets: list,
+        timeIdx,
+        avgElevation,
+        avgTemp2m,
+        dataBankEntry
+    };
+}
+
+
+// 2b. ดึงค่าฝุ่นและก๊าซคาร์บอนเฉลี่ยรอบ Footprint จาก Open-Meteo Air Quality API (ฟรี ไม่ต้องใช้ Key)
+async function fetchAirQualityBatch(grid, hourOffset) {
+    const cLat = (grid.centerLat ?? grid.points[0]?.lat ?? 0).toFixed(2);
+    const cLon = (grid.centerLon ?? grid.points[0]?.lon ?? 0).toFixed(2);
+    const cacheKey = `${cLat}_${cLon}_1pt`;
+
+    const dataSrc = elDataSource?.value || 'cloudflare_kv';
+    if ((dataSrc === 'cloudflare_kv' || dataSrc === 'simulated_0125') && window.ECD_MASTER_CACHE) {
+        return window.ECD_MASTER_CACHE.sliceAirQuality(Number(cLat), Number(cLon), hourOffset);
+    }
+    let list = readMtCache(MT_AQ_MEM_CACHE, 'mt_aq_', cacheKey, false);
+    if (!list) {
+        const vars = 'pm2_5,pm10,carbon_monoxide,carbon_dioxide,nitrogen_dioxide,sulphur_dioxide,ozone,dust,aerosol_optical_depth,uv_index';
+        const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${cLat}&longitude=${cLon}`
+            + `&hourly=${vars}&forecast_days=1&timezone=Asia%2FBangkok`;
+
+        const res = await fetchWith429Retry(url, 'Open-Meteo AirQuality');
+        if (!res.ok) {
+            list = readMtCache(MT_AQ_MEM_CACHE, 'mt_aq_', cacheKey, true);
+            if (!list) return null;
+        } else {
+            const json = await res.json();
+            list = Array.isArray(json) ? json : [json];
+            writeMtCache(MT_AQ_MEM_CACHE, 'mt_aq_', cacheKey, list);
+        }
+    }
+    const times = list[0]?.hourly?.time || [];
+    const nowMs = Date.now() + hourOffset * 3600 * 1000;
+    let timeIdx = 0;
+    let bestDiff = Infinity;
+    times.forEach((t, idx) => {
+        const diff = Math.abs(new Date(t).getTime() - nowMs);
+        if (diff < bestDiff) {
+            bestDiff = diff;
+            timeIdx = idx;
+        }
+    });
+
+    const avgOf = (key) => {
+        const vals = list
+            .map(item => item?.hourly?.[key]?.[timeIdx])
+            .filter(v => typeof v === 'number' && Number.isFinite(v));
+        if (!vals.length) return null;
+        return vals.reduce((a, b) => a + b, 0) / vals.length;
+    };
+
+    return {
+        pm25: avgOf('pm2_5'),
+        pm10: avgOf('pm10'),
+        co: avgOf('carbon_monoxide'),
+        co2: avgOf('carbon_dioxide'),
+        no2: avgOf('nitrogen_dioxide'),
+        so2: avgOf('sulphur_dioxide'),
+        o3: avgOf('ozone'),
+        dust: avgOf('dust'),
+        aod: avgOf('aerosol_optical_depth'),
+        uv: avgOf('uv_index')
+    };
+}
+
+function setDockItem(id, text, levelClass = '') {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.className = 'dock-item' + (levelClass ? ' ' + levelClass : '');
+    const valEl = el.querySelector('.dock-val');
+    if (valEl) valEl.textContent = text;
+}
+
+function renderAirTelemetryDock(aq, T, levelsAsc) {
+    if (aq) {
+        const pm25Cls = aq.pm25 == null ? '' : (aq.pm25 >= 75 ? 'lvl-crit' : (aq.pm25 >= 37.5 ? 'lvl-high' : (aq.pm25 >= 15 ? 'lvl-mod' : 'lvl-good')));
+        setDockItem('dockPm25', aq.pm25 != null ? `${aq.pm25.toFixed(1)} µg` : '--', pm25Cls);
+        setDockItem('dockPm10', aq.pm10 != null ? `${aq.pm10.toFixed(1)} µg` : '--');
+        setDockItem('dockCo', aq.co != null ? `${Math.round(aq.co)} µg` : '--');
+        setDockItem('dockCo2', aq.co2 != null ? `${Math.round(aq.co2)} ppm` : '--');
+        setDockItem('dockNo2', aq.no2 != null ? `${aq.no2.toFixed(1)} µg` : '--');
+        setDockItem('dockSo2', aq.so2 != null ? `${aq.so2.toFixed(1)} µg` : '--');
+        setDockItem('dockO3', aq.o3 != null ? `${aq.o3.toFixed(1)} µg` : '--');
+        setDockItem('dockDust', aq.dust != null ? `${aq.dust.toFixed(1)} µg` : '--');
+        setDockItem('dockAod', aq.aod != null ? `${aq.aod.toFixed(2)}` : '--');
+        setDockItem('dockUv', aq.uv != null ? `${aq.uv.toFixed(1)}` : '--');
+    }
+
+    const meanTempAtZ = (zIdx) => {
+        const plane = T?.[zIdx];
+        if (!plane) return null;
+        const flat = plane.flat();
+        return flat.reduce((s, p) => s + p.tempC, 0) / flat.length;
+    };
+
+    const tBot = meanTempAtZ(0);
+    const zMid = Math.floor((levelsAsc.length - 1) / 2);
+    const tMid = meanTempAtZ(zMid);
+    const tTop = meanTempAtZ(levelsAsc.length - 1);
+
+    setDockItem('dockTempBot', tBot != null ? `${tBot.toFixed(1)} °C` : '--');
+    setDockItem('dockTempMid', tMid != null ? `${tMid.toFixed(1)} °C` : '--');
+    setDockItem('dockTempTop', tTop != null ? `${tTop.toFixed(1)} °C` : '--');
+}
+
+// 3. สร้าง 3D Tensor Field T[z][y][x] พร้อม (u, v, w, tempK, theta, z)
+function build3DTensorField(grid, datasets, timeIdx, levelsAsc) {
+    const N = grid.N;
+    const Z = levelsAsc.length;
+    const T = [];
+
+    for (let z = 0; z < Z; z++) {
+        const lvl = levelsAsc[z];
+        const plane = [];
+        for (let y = 0; y < N; y++) {
+            const row = [];
+            for (let x = 0; x < N; x++) {
+                const idx = y * N + x;
+                const pt = grid.points[idx];
+                const h = datasets[idx]?.hourly || {};
+                const spd = h[`wind_speed_${lvl}hPa`]?.[timeIdx] ?? 0;
+                const dir = h[`wind_direction_${lvl}hPa`]?.[timeIdx] ?? 0;
+                const zMeters = h[`geopotential_height_${lvl}hPa`]?.[timeIdx] ?? (z * 1500 + 1000);
+                const tempC = h[`temperature_${lvl}hPa`]?.[timeIdx] ?? (25 - z * 10);
+                const tempK = tempC + 273.15;
+                const theta = tempK * Math.pow(1000 / lvl, KAPPA);
+                const { u, v } = windToUV(spd, dir);
+
+                row.push({
+                    xIdx: x,
+                    yIdx: y,
+                    zIdx: z,
+                    levelHpa: lvl,
+                    x: pt.xMeters,
+                    y: pt.yMeters,
+                    z: zMeters,
+                    lat: pt.lat,
+                    lon: pt.lon,
+                    isThroat: pt.isThroat,
+                    isCore: pt.isCore,
+                    spd,
+                    dir,
+                    u,
+                    v,
+                    w: 0,
+                    tempC,
+                    tempK,
+                    theta
+                });
+            }
+            plane.push(row);
+        }
+        T.push(plane);
+    }
+
+    const dxStep = grid.dxMeters;
+    const dyStep = grid.dyMeters;
+    for (let z = 1; z < Z; z++) {
+        for (let y = 0; y < N; y++) {
+            for (let x = 0; x < N; x++) {
+                const xL = Math.max(0, x - 1), xR = Math.min(N - 1, x + 1);
+                const yD = Math.max(0, y - 1), yU = Math.min(N - 1, y + 1);
+                const cur = T[z][y][x];
+                const prev = T[z - 1][y][x];
+
+                const divCur = (T[z][y][xR].u - T[z][y][xL].u) / ((xR - xL) * dxStep)
+                    + (T[z][yU][x].v - T[z][yD][x].v) / ((yU - yD) * dyStep);
+                const divPrev = (T[z - 1][y][xR].u - T[z - 1][y][xL].u) / ((xR - xL) * dxStep)
+                    + (T[z - 1][yU][x].v - T[z - 1][yD][x].v) / ((yU - yD) * dyStep);
+
+                const dz = Math.max(cur.z - prev.z, 100);
+                cur.w = prev.w - 0.5 * (divCur + divPrev) * dz;
+            }
+        }
+    }
+
+    return T;
+}
+
+// Jacobi Eigenvalue & Eigenvector Solver สำหรับเมทริกซ์สมมาตร 3x3
+function jacobiEigen3x3Full(A) {
+    const M = A.map(r => [...r]);
+    const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+
+    for (let iter = 0; iter < 35; iter++) {
+        let p = 0, q = 1, maxVal = Math.abs(M[0][1]);
+        if (Math.abs(M[0][2]) > maxVal) { p = 0; q = 2; maxVal = Math.abs(M[0][2]); }
+        if (Math.abs(M[1][2]) > maxVal) { p = 1; q = 2; maxVal = Math.abs(M[1][2]); }
+        if (maxVal < 1e-24) break;
+
+        const app = M[p][p], aqq = M[q][q], apq = M[p][q];
+        const tau = (aqq - app) / (2 * apq);
+        const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+        const c = 1 / Math.sqrt(1 + t * t);
+        const s = t * c;
+
+        M[p][p] = app - t * apq;
+        M[q][q] = aqq + t * apq;
+        M[p][q] = 0;
+        M[q][p] = 0;
+
+        for (let r = 0; r < 3; r++) {
+            if (r !== p && r !== q) {
+                const arp = M[r][p], arq = M[r][q];
+                M[r][p] = M[p][r] = c * arp - s * arq;
+                M[r][q] = M[q][r] = s * arp + c * arq;
+            }
+            const vrp = V[r][p], vrq = V[r][q];
+            V[r][p] = c * vrp - s * vrq;
+            V[r][q] = s * vrp + c * vrq;
+        }
+    }
+
+    const pairs = [0, 1, 2].map(i => ({
+        val: M[i][i],
+        vec: [V[0][i], V[1][i], V[2][i]]
+    })).sort((a, b) => b.val - a.val);
+
+    return {
+        eigenvalues: pairs.map(p => p.val),
+        eigenvectors: pairs.map(p => p.vec)
+    };
+}
+
+// 4. คำนวณ Full 3D Velocity Gradient Tensor J_3D, Metric Tensor G_3D, FTLE, Ri, N^2, Ertel PV
+function computeCore3DTensor(T, grid) {
+    const Z = T.length;
+    const N = grid.N;
+    const mid = (N - 1) / 2;
+    const zMid = Math.floor(Z / 2); // 500 hPa
+    const dx2 = 2 * grid.dxMeters;
+    const dy2 = 2 * grid.dyMeters;
+
+    const cNode = T[zMid][mid][mid];
+    const zUp = T[zMid + 1][mid][mid];
+    const zDn = T[zMid - 1][mid][mid];
+    const dz2 = Math.max(zUp.z - zDn.z, 200);
+    const dp2Pa = (zDn.levelHpa - zUp.levelHpa) * 100; // Pa (positive downward)
+
+    const xE = T[zMid][mid][mid + 1];
+    const xW = T[zMid][mid][mid - 1];
+    const yN = T[zMid][mid + 1][mid];
+    const yS = T[zMid][mid - 1][mid];
+
+    const J3D = [
+        [(xE.u - xW.u) / dx2, (yN.u - yS.u) / dy2, (zUp.u - zDn.u) / dz2],
+        [(xE.v - xW.v) / dx2, (yN.v - yS.v) / dy2, (zUp.v - zDn.v) / dz2],
+        [(xE.w - xW.w) / dx2, (yN.w - yS.w) / dy2, (zUp.w - zDn.w) / dz2]
+    ];
+
+    const G3D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const S3D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    const Omega3D = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+
+    let normS2 = 0;
+    let normO2 = 0;
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            G3D[i][j] = J3D[0][i] * J3D[0][j] + J3D[1][i] * J3D[1][j] + J3D[2][i] * J3D[2][j];
+            S3D[i][j] = 0.5 * (J3D[i][j] + J3D[j][i]);
+            Omega3D[i][j] = 0.5 * (J3D[i][j] - J3D[j][i]);
+            normS2 += S3D[i][j] * S3D[i][j];
+            normO2 += Omega3D[i][j] * Omega3D[i][j];
+        }
+    }
+
+    const { eigenvalues, eigenvectors } = jacobiEigen3x3Full(G3D);
+    const I1 = G3D[0][0] + G3D[1][1] + G3D[2][2];
+    const I2 = (G3D[0][0] * G3D[1][1] - G3D[0][1] * G3D[1][0])
+        + (G3D[1][1] * G3D[2][2] - G3D[1][2] * G3D[2][1])
+        + (G3D[0][0] * G3D[2][2] - G3D[0][2] * G3D[2][0]);
+    const I3 = G3D[0][0] * (G3D[1][1] * G3D[2][2] - G3D[1][2] * G3D[2][1])
+        - G3D[0][1] * (G3D[1][0] * G3D[2][2] - G3D[1][2] * G3D[2][0])
+        + G3D[0][2] * (G3D[1][0] * G3D[2][1] - G3D[1][1] * G3D[2][0]);
+
+    const Q = 0.5 * (normO2 - normS2);
+    const omegaVec = [
+        J3D[2][1] - J3D[1][2],
+        J3D[0][2] - J3D[2][0],
+        J3D[1][0] - J3D[0][1]
+    ];
+    const helicity = cNode.u * omegaVec[0] + cNode.v * omegaVec[1] + cNode.w * omegaVec[2];
+
+    // Finite-Time Lyapunov Exponent (FTLE) over 3-hour advection window (dt = 10800 s)
+    const dt = 10800;
+    const lamMax = Math.max(0, eigenvalues[0]);
+    const ftle = Math.log(1 + lamMax * dt * dt) / (2 * dt); // s^-1
+    const anisotropy = (eigenvalues[0] - eigenvalues[2]) / (eigenvalues[0] + eigenvalues[1] + eigenvalues[2] + 1e-24);
+
+    // Thermodynamic Stability: Brunt-Väisälä N^2, Gradient Richardson Number Ri, Ertel PV
+    const dThetaDz = (zUp.theta - zDn.theta) / dz2;
+    const N2 = (G_ACCEL / cNode.theta) * dThetaDz;
+    const shearZ2 = J3D[0][2] * J3D[0][2] + J3D[1][2] * J3D[1][2] + 1e-12;
+    const Ri = N2 / shearZ2;
+
+    const fCoriolis = 2 * OMEGA_EARTH * Math.sin((grid.centerLat * Math.PI) / 180);
+    const dThetaDp = (zUp.theta - zDn.theta) / (-dp2Pa); // negative since p decreases upward
+    const ertelPV = -G_ACCEL * (omegaVec[2] + fCoriolis) * dThetaDp * 1e6; // PVU
+
+    return {
+        coreLevel: cNode.levelHpa,
+        J3D,
+        G3D,
+        S3D,
+        Omega3D,
+        eigenvalues,
+        eigenvectors,
+        invariants: { I1, I2, I3 },
+        Q,
+        omegaVec,
+        helicity,
+        ftle,
+        anisotropy,
+        N2,
+        Ri,
+        ertelPV,
+        fCoriolis
+    };
+}
+
+function computeLevelMetrics(T, grid, zIdx) {
+    const N = grid.N;
+    const mid = (N - 1) / 2;
+    const dx2 = 2 * grid.dxMeters;
+    const dy2 = 2 * grid.dyMeters;
+    const plane = T[zIdx];
+
+    const center = plane[mid][mid];
+    const east = plane[mid][mid + 1];
+    const west = plane[mid][mid - 1];
+    const north = plane[mid + 1][mid];
+    const south = plane[mid - 1][mid];
+
+    const du_dx = (east.u - west.u) / dx2;
+    const dv_dx = (east.v - west.v) / dx2;
+    const du_dy = (north.u - south.u) / dy2;
+    const dv_dy = (north.v - south.v) / dy2;
+
+    const g11 = du_dx * du_dx + dv_dx * dv_dx;
+    const g12 = du_dx * du_dy + dv_dx * dv_dy;
+    const g22 = du_dy * du_dy + dv_dy * dv_dy;
+    const traceG = g11 + g22;
+    const detG = g11 * g22 - g12 * g12;
+    const disc = Math.sqrt(Math.max(0, (g11 - g22) * (g11 - g22) + 4 * g12 * g12));
+
+    const fieldDisplay = [];
+    for (let y = N - 1; y >= 0; y--) {
+        for (let x = 0; x < N; x++) {
+            fieldDisplay.push(plane[y][x]);
+        }
+    }
+
+    const flat = plane.flat();
+    const meanSpeed = flat.reduce((acc, p) => acc + p.spd, 0) / flat.length;
+    const throatNodes = flat.filter(p => p.isThroat);
+    const throatMeanSpeed = throatNodes.reduce((acc, p) => acc + p.spd, 0) / Math.max(throatNodes.length, 1);
+
+    return {
+        levelHpa: center.levelHpa,
+        field: fieldDisplay,
+        center,
+        meanSpeed,
+        throatMeanSpeed,
+        divergence: du_dx + dv_dy,
+        vorticity: dv_dx - du_dy,
+        deformation: Math.hypot(du_dx - dv_dy, dv_dx + du_dy),
+        detG,
+        lambda1: 0.5 * (traceG + disc),
+        lambda2: 0.5 * (traceG - disc)
+    };
+}
+
+// 5. วาด 3D Morris-Thorne Wormhole + ลูกศรเวกเตอร์ & แอนิเมชันปากหลุมบน/ล่าง + เข็มทิศ North (N)
+const NUM_STREAM_PARTICLES = 130;
+const TRAIL_LEN = 7;
+const streamParticles = Array.from({ length: NUM_STREAM_PARTICLES }, (_, i) => {
+    const ang = (i / NUM_STREAM_PARTICLES) * Math.PI * 2 * 5;
+    const rad = 0.2 + ((i * 37) % 100) / 130;
+    const zN = ((i * 53) % 100) / 50 - 1;
+    return {
+        nx: rad * Math.cos(ang) * 0.7,
+        ny: rad * Math.sin(ang) * 0.7,
+        nz: zN,
+        trail: []
+    };
+});
+
+// อนุภาคพาร์ติเคิลบนแผ่นปากหลุมล่าง (z=-1) และปากหลุมบน (z=+1) เพื่อโชว์ Convergence / Divergence / Flow
+const MOUTH_PARTICLES_PER_DISC = 42;
+const mouthParticles = [
+    ...Array.from({ length: MOUTH_PARTICLES_PER_DISC }, (_, i) => ({
+        isTop: false,
+        nx: (((i * 29) % 100) / 50 - 1) * 0.78,
+        ny: (((i * 61) % 100) / 50 - 1) * 0.78,
+        trail: []
+    })),
+    ...Array.from({ length: MOUTH_PARTICLES_PER_DISC }, (_, i) => ({
+        isTop: true,
+        nx: (((i * 43) % 100) / 50 - 1) * 0.78,
+        ny: (((i * 79) % 100) / 50 - 1) * 0.78,
+        trail: []
+    }))
+];
+
+// อนุภาคสีขาวเฉพาะชั้น 500 hPa (Steering Level บอกทิศทางพายุ/กลุ่มฝน)
+const STEERING_500_PARTICLES = 36;
+const steering500Particles = Array.from({ length: STEERING_500_PARTICLES }, (_, i) => ({
+    nx: (((i * 31) % 100) / 50 - 1) * 0.6,
+    ny: (((i * 73) % 100) / 50 - 1) * 0.6,
+    trail: []
+}));
+
+function degToCompass16(deg) {
+    const dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    const norm = ((deg % 360) + 360) % 360;
+    return { label: dirs[Math.round(norm / 22.5) % 16], deg: Math.round(norm) };
+}
+
+function sample500SteeringUV(result, nx, ny, throatRatio) {
+    if (!result?.T) {
+        return { du: 0.011, dv: 0.005, u: 8, v: 3.5 };
+    }
+    const T = result.T;
+    const Z = T.length;
+    const zMid = Math.floor(Z / 2); // 500 hPa
+    const N = result.grid.N;
+    const rMax = getWormholeRadius(0, throatRatio) * 0.95;
+    const xIdx = Math.max(0, Math.min(N - 1, Math.round(((nx / Math.max(rMax, 0.2) + 1) * 0.5) * (N - 1))));
+    const yIdx = Math.max(0, Math.min(N - 1, Math.round(((ny / Math.max(rMax, 0.2) + 1) * 0.5) * (N - 1))));
+    const node = T[zMid][yIdx][xIdx];
+    return { du: node.u * 0.0018, dv: node.v * 0.0018, u: node.u, v: node.v };
+}
+
+let wormholeAnimStarted = false;
+let pulsePhase = 0;
+
+function getWormholeRadius(zNorm, throatRatio) {
+    const b0 = Math.max(0.24, Math.min(0.65, throatRatio));
+    return Math.sqrt(b0 * b0 + (1 - b0 * b0) * zNorm * zNorm);
+}
+
+function wToColor(w, alpha = 1) {
+    if (w > 0.008) {
+        const t = Math.min(1, w / 0.15);
+        const r = 255;
+        const g = Math.round(165 - 115 * t);
+        const b = Math.round(30 + 30 * (1 - t));
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    if (w < -0.008) {
+        const t = Math.min(1, Math.abs(w) / 0.15);
+        const r = Math.round(0 + 120 * t);
+        const g = Math.round(229 - 140 * t);
+        const b = 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    return `rgba(255, 215, 100, ${alpha})`;
+}
+
+// วาดหัวลูกศร 2D จาก (x0,y0) -> (x1,y1)
+function drawArrowHead(ctx, x0, y0, x1, y1, color, headLen = 5.5, lineWidth = 1.6) {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ang = Math.atan2(dy, dx);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - headLen * Math.cos(ang - Math.PI / 6), y1 - headLen * Math.sin(ang - Math.PI / 6));
+    ctx.lineTo(x1 - headLen * Math.cos(ang + Math.PI / 6), y1 - headLen * Math.sin(ang + Math.PI / 6));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+}
+
+function sampleMouthUV(result, nx, ny, isTop) {
+    if (!result?.T) {
+        const r = Math.hypot(nx, ny) + 1e-4;
+        if (isTop) {
+            // พรีวิวปากหลุมบน: Divergence พุ่งออก
+            return { du: (nx / r) * 0.012 - ny * 0.006, dv: (ny / r) * 0.012 + nx * 0.006 };
+        }
+        // พรีวิวปากหลุมล่าง: Convergence ลู่เข้า
+        return { du: -(nx / r) * 0.012 - ny * 0.006, dv: -(ny / r) * 0.012 + nx * 0.006 };
+    }
+    const T = result.T;
+    const N = result.grid.N;
+    const zIdx = isTop ? T.length - 1 : 0;
+    const xIdx = Math.max(0, Math.min(N - 1, Math.round(((nx / 0.85 + 1) * 0.5) * (N - 1))));
+    const yIdx = Math.max(0, Math.min(N - 1, Math.round(((ny / 0.85 + 1) * 0.5) * (N - 1))));
+    const node = T[zIdx][yIdx][xIdx];
+    return { du: node.u * 0.0018, dv: node.v * 0.0018 };
+}
+
+function sampleTensorUVW(result, nx, ny, nz, throatRatio) {
+    if (!result?.T) {
+        const r = Math.hypot(nx, ny) + 1e-4;
+        const spin = 0.022 / Math.max(0.3, r);
+        return {
+            du: -ny * spin - nx * 0.004,
+            dv: nx * spin - ny * 0.004,
+            dw: (nz > 0 ? 0.006 : -0.006) * (0.5 + 0.5 * Math.sin(nx * 3)),
+            wReal: Math.sin(nx * 2 + nz) * 0.05
+        };
+    }
+
+    const T = result.T;
+    const Z = T.length;
+    const N = result.grid.N;
+    const rMax = getWormholeRadius(nz, throatRatio);
+
+    const zFloat = Math.max(0, Math.min(Z - 1.001, ((nz + 1) * 0.5) * (Z - 1)));
+    const z0 = Math.floor(zFloat);
+    const z1 = Math.min(Z - 1, z0 + 1);
+    const tz = zFloat - z0;
+
+    const xNorm = Math.max(-1, Math.min(1, nx / Math.max(rMax, 0.2)));
+    const yNorm = Math.max(-1, Math.min(1, ny / Math.max(rMax, 0.2)));
+    const xIdx = Math.max(0, Math.min(N - 1, Math.round(((xNorm + 1) * 0.5) * (N - 1))));
+    const yIdx = Math.max(0, Math.min(N - 1, Math.round(((yNorm + 1) * 0.5) * (N - 1))));
+
+    const n0 = T[z0][yIdx][xIdx];
+    const n1 = T[z1][yIdx][xIdx];
+    const u = n0.u * (1 - tz) + n1.u * tz;
+    const v = n0.v * (1 - tz) + n1.v * tz;
+    const w = n0.w * (1 - tz) + n1.w * tz;
+
+    return {
+        du: u * 0.0014,
+        dv: v * 0.0014,
+        dw: w * 0.045,
+        wReal: w
+    };
+}
+
+
+const AGL_LEVELS = [
+    { z: 1,    label: '1 m (ระดับหายใจ)', short: '1 m' },
+    { z: 10,   label: '10 m (ฐานตรวจวัด)', short: '10 m' },
+    { z: 50,   label: '50 m', short: '50 m' },
+    { z: 100,  label: '100 m', short: '100 m' },
+    { z: 300,  label: '300 m', short: '300 m' },
+    { z: 500,  label: '500 m', short: '500 m' },
+    { z: 1000, label: '1,000 m (1 km)', short: '1 km' }
+];
+
+const POLLUTANT_SPECS = {
+    pm25: { key: 'pm25', name: 'PM 2.5',     unit: 'µg/m³', rgb: '255, 145, 56',  vs: 0.004,  bgRatio: 0.12, dec: 1 },
+    pm10: { key: 'pm10', name: 'PM 10',      unit: 'µg/m³', rgb: '235, 180, 90',  vs: 0.015,  bgRatio: 0.08, dec: 1 },
+    co:   { key: 'co',   name: 'CO',         unit: 'µg/m³', rgb: '175, 190, 210', vs: 0.000,  bgRatio: 0.35, dec: 0 },
+    co2:  { key: 'co2',  name: 'CO₂',        unit: 'ppm',   rgb: '130, 210, 195', vs: 0.000,  bgRatio: 0.92, dec: 0 },
+    no2:  { key: 'no2',  name: 'NO₂',        unit: 'µg/m³', rgb: '230, 110, 95',  vs: 0.001,  bgRatio: 0.10, dec: 1 },
+    so2:  { key: 'so2',  name: 'SO₂',        unit: 'µg/m³', rgb: '245, 200, 75',  vs: 0.001,  bgRatio: 0.12, dec: 1 },
+    o3:   { key: 'o3',   name: 'O₃ (โอโซน)', unit: 'µg/m³', rgb: '105, 195, 255', vs: -0.003, bgRatio: 0.95, dec: 1, isOzone: true },
+    dust: { key: 'dust', name: 'Dust',       unit: 'µg/m³', rgb: '210, 165, 110', vs: 0.018,  bgRatio: 0.10, dec: 1 },
+    temp: { key: 'temp', name: 'Temp Gradient', unit: '°C', rgb: '255, 112, 67',  dec: 1, isTemp: true }
+};
+
+function computeAglEstimate(c10, sp, z, wBot, Ri, Kz) {
+    if (c10 == null) return null;
+    if (z === 10) return c10;
+    const dz = z - 10;
+    if (sp.isOzone) {
+        const factor = z === 1 ? (Ri > 0.25 ? 0.90 : 0.96) : (1 + 0.12 * (1 - Math.exp(-dz / 350)));
+        return c10 * factor;
+    }
+    if (z === 1) {
+        const trapBoost = (wBot < 0 || Ri > 0.25) ? Math.min(1.18, 1 + 0.04 * Math.max(0, Ri) + Math.abs(Math.min(0, wBot)) * 1.2) : 1.0;
+        return c10 * trapBoost;
+    }
+    const drift = (wBot - sp.vs) / Kz;
+    const mixScale = Math.max(120, Math.min(1200, 180 + Kz * 14 + Math.max(0, wBot) * 2500));
+    const decay = Math.exp(-dz / mixScale + Math.max(-1.5, Math.min(0.6, drift * dz * 0.4)));
+    return c10 * (sp.bgRatio + (1 - sp.bgRatio) * Math.min(1.05, decay));
+}
+
+function draw3DWormholeCube(targetCanvas = canvas3d, targetResult = lastComputedResult, camState = null) {
+    if (!targetCanvas || !targetCanvas.parentElement) return;
+    const rect = targetCanvas.parentElement.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.max(260, Math.floor(rect.width * dpr));
+    const targetH = Math.max(220, Math.floor(rect.height * dpr));
+    if (targetCanvas.width !== targetW || targetCanvas.height !== targetH) {
+        targetCanvas.width = targetW;
+        targetCanvas.height = targetH;
+    }
+    const ctx = targetCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const W = rect.width;
+    const H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    if (targetCanvas === canvas3d) pulsePhase += 0.04;
+
+    const useYaw = camState ? camState.yaw : camYaw;
+    const usePitch = camState ? camState.pitch : camPitch;
+    const useZoom = camState ? camState.zoom : camZoom;
+    const cosY = Math.cos(useYaw), sinY = Math.sin(useYaw);
+    const cosP = Math.cos(usePitch), sinP = Math.sin(usePitch);
+    const project = (x, y, z) => {
+        const x1 = x * cosY - y * sinY;
+        const y1 = x * sinY + y * cosY;
+        const z2 = z * cosP - y1 * sinP;
+        const y2 = z * sinP + y1 * cosP;
+        const scale = (Math.min(W, H) * 0.78 * useZoom) / (4.1 - y2 * 0.45);
+        return {
+            px: W * 0.5 + x1 * scale,
+            py: H * 0.50 - z2 * scale,
+            depth: y2
+        };
+    };
+
+    const result = targetResult;
+    const sizeKey = result ? result.grid.sizeKey : currentSize;
+    const N = result ? result.grid.N : SIZE_SPECS[sizeKey].gridSize;
+    const throatR = SIZE_SPECS[sizeKey].throatRadius;
+    const halfIdx = (N - 1) / 2;
+    const throatRatio = halfIdx > 0 ? Math.max(0.28, (throatR + 0.35) / (halfIdx + 0.35)) : 0.32;
+    const Z = 7;
+
+    // 5a. เส้นโครงโค้ง Meridian ของรูหนอน
+    const meridians = 16;
+    for (let m = 0; m < meridians; m++) {
+        const phi = (m / meridians) * Math.PI * 2;
+        ctx.beginPath();
+        for (let s = 0; s <= 24; s++) {
+            const zNorm = (s / 24) * 2 - 1;
+            const r = getWormholeRadius(zNorm, throatRatio);
+            const pt = project(r * Math.cos(phi), r * Math.sin(phi), zNorm);
+            if (s === 0) ctx.moveTo(pt.px, pt.py);
+            else ctx.lineTo(pt.px, pt.py);
+        }
+        ctx.strokeStyle = 'rgba(121, 192, 255, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    // 5b. วงแหวนความดัน 7 ชั้น + แผ่นปากหลุมบน/ล่าง + ลูกศรเวกเตอร์ลมปากหลุมบนและล่าง
+    for (let zIdx = 0; zIdx < Z; zIdx++) {
+        const zNorm = (zIdx / (Z - 1)) * 2 - 1;
+        const rRing = getWormholeRadius(zNorm, throatRatio);
+        const isMouth = zIdx === 0 || zIdx === Z - 1;
+        const ringColor = zIdx === 0 ? 'rgba(0, 229, 255, 0.72)'
+            : (zIdx === Z - 1 ? 'rgba(88, 166, 255, 0.80)' : 'rgba(255, 64, 129, 0.45)');
+
+        ctx.beginPath();
+        for (let k = 0; k <= 40; k++) {
+            const ang = (k / 40) * Math.PI * 2;
+            const pt = project(rRing * Math.cos(ang), rRing * Math.sin(ang), zNorm);
+            if (k === 0) ctx.moveTo(pt.px, pt.py);
+            else ctx.lineTo(pt.px, pt.py);
+        }
+        if (isMouth) {
+            ctx.fillStyle = zIdx === 0 ? 'rgba(0, 229, 255, 0.06)' : 'rgba(88, 166, 255, 0.06)';
+            ctx.fill();
+        }
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = isMouth ? 1.8 : 0.9;
+        ctx.stroke();
+
+        const rLimit = isMouth ? halfIdx : throatR;
+        for (let r = 0; r < N; r++) {
+            const dy = r - halfIdx;
+            if (Math.abs(dy) > rLimit) continue;
+            for (let c = 0; c < N; c++) {
+                const dx = c - halfIdx;
+                if (Math.abs(dx) > rLimit) continue;
+                const nx = (halfIdx > 0 ? (dx / halfIdx) : 0) * rRing * 0.85;
+                const ny = (halfIdx > 0 ? (dy / halfIdx) : 0) * rRing * 0.85;
+                const p0 = project(nx, ny, zNorm);
+
+                if (result?.T?.[zIdx]?.[r]?.[c]) {
+                    const node = result.T[zIdx][r][c];
+                    const vecScale = isMouth ? 0.022 : 0.014;
+                    const p1 = project(nx + node.u * vecScale, ny + node.v * vecScale, zNorm + (isMouth ? 0 : node.w * 0.08));
+                    if (isMouth) {
+                        const arrowClr = zIdx === 0 ? '#00e5ff' : '#79c0ff';
+                        drawArrowHead(ctx, p0.px, p0.py, p1.px, p1.py, arrowClr, 5.5, 1.5);
+                    } else {
+                        ctx.beginPath();
+                        ctx.moveTo(p0.px, p0.py);
+                        ctx.lineTo(p1.px, p1.py);
+                        ctx.strokeStyle = wToColor(node.w, 0.82);
+                        ctx.lineWidth = 1.4;
+                        ctx.stroke();
+                    }
+                } else if (isMouth) {
+                    // พรีวิวลูกศรเวกเตอร์ที่ปากหลุมบน/ล่างก่อนกดคำนวณ
+                    const mv = sampleMouthUV(null, nx, ny, zIdx === Z - 1);
+                    const p1 = project(nx + mv.du * 12, ny + mv.dv * 12, zNorm);
+                    drawArrowHead(ctx, p0.px, p0.py, p1.px, p1.py, zIdx === 0 ? 'rgba(0,229,255,0.65)' : 'rgba(121,192,255,0.65)', 4.5, 1.2);
+                }
+
+                ctx.beginPath();
+                ctx.arc(p0.px, p0.py, (dx === 0 && dy === 0) ? 2.8 : 1.5, 0, Math.PI * 2);
+                ctx.fillStyle = (dx === 0 && dy === 0) ? '#ffd700' : ringColor;
+                ctx.fill();
+            }
+        }
+    }
+
+    // 5b-2. พาร์ติเคิลแอนิเมชันไหลบนแผ่นปากหลุมบน (200h) และปากหลุมล่าง (900/850h)
+    mouthParticles.forEach((mp, idx) => {
+        const { du, dv } = sampleMouthUV(result, mp.nx, mp.ny, mp.isTop);
+        mp.nx += du;
+        mp.ny += dv;
+        const rDisc = Math.hypot(mp.nx, mp.ny);
+        if (rDisc > 0.88 || rDisc < 0.03) {
+            const ang = (idx / MOUTH_PARTICLES_PER_DISC) * Math.PI * 2 + pulsePhase * 0.4;
+            const rReset = mp.isTop ? (0.12 + (idx % 5) * 0.06) : (0.65 + (idx % 4) * 0.05);
+            mp.nx = rReset * Math.cos(ang);
+            mp.ny = rReset * Math.sin(ang);
+            mp.trail = [];
+        }
+        const zLvl = mp.isTop ? 1 : -1;
+        mp.trail.push({ x: mp.nx, y: mp.ny, z: zLvl });
+        if (mp.trail.length > 5) mp.trail.shift();
+
+        const clr = mp.isTop ? 'rgba(121, 192, 255, ' : 'rgba(0, 229, 255, ';
+        for (let t = 1; t < mp.trail.length; t++) {
+            const a = project(mp.trail[t - 1].x, mp.trail[t - 1].y, mp.trail[t - 1].z);
+            const b = project(mp.trail[t].x, mp.trail[t].y, mp.trail[t].z);
+            ctx.beginPath();
+            ctx.moveTo(a.px, a.py);
+            ctx.lineTo(b.px, b.py);
+            ctx.strokeStyle = `${clr}${(t / mp.trail.length) * 0.85})`;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+    });
+
+    // 5b-3. แอนิเมชันลมสีขาวเฉพาะชั้น 500 hPa (Steering Level บอกทิศทางพายุ/ฝน)
+    const r500Max = getWormholeRadius(0, throatRatio) * 0.92;
+    if (result?.T) {
+        const zMid = Math.floor(Z / 2);
+        const plane500 = result.T[zMid];
+        for (let r = 0; r < N; r++) {
+            const dy = r - halfIdx;
+            if (Math.abs(dy) > throatR) continue;
+            for (let c = 0; c < N; c++) {
+                const dx = c - halfIdx;
+                if (Math.abs(dx) > throatR) continue;
+                const nx = (halfIdx > 0 ? (dx / halfIdx) : 0) * r500Max * 0.85;
+                const ny = (halfIdx > 0 ? (dy / halfIdx) : 0) * r500Max * 0.85;
+                const p0 = project(nx, ny, 0);
+                const n500 = plane500[r][c];
+                const p1 = project(nx + n500.u * 0.022, ny + n500.v * 0.022, 0);
+                drawArrowHead(ctx, p0.px, p0.py, p1.px, p1.py, 'rgba(255, 255, 255, 0.92)', 5.5, 1.7);
+            }
+        }
+    }
+
+    steering500Particles.forEach((sp, idx) => {
+        const { du, dv } = sample500SteeringUV(result, sp.nx, sp.ny, throatRatio);
+        sp.nx += du;
+        sp.ny += dv;
+        if (Math.hypot(sp.nx, sp.ny) > r500Max) {
+            const ang = (idx / STEERING_500_PARTICLES) * Math.PI * 2 + pulsePhase * 0.25;
+            const rReset = r500Max * (0.25 + ((idx * 17) % 60) / 100);
+            sp.nx = -Math.sign(du || 1) * Math.abs(rReset * Math.cos(ang));
+            sp.ny = -Math.sign(dv || 1) * Math.abs(rReset * Math.sin(ang));
+            sp.trail = [];
+        }
+        sp.trail.push({ x: sp.nx, y: sp.ny, z: 0 });
+        if (sp.trail.length > 6) sp.trail.shift();
+
+        for (let t = 1; t < sp.trail.length; t++) {
+            const a = project(sp.trail[t - 1].x, sp.trail[t - 1].y, 0);
+            const b = project(sp.trail[t].x, sp.trail[t].y, 0);
+            ctx.beginPath();
+            ctx.moveTo(a.px, a.py);
+            ctx.lineTo(b.px, b.py);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(t / sp.trail.length) * 0.95})`;
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+        }
+        const hd = project(sp.nx, sp.ny, 0);
+        ctx.beginPath();
+        ctx.arc(hd.px, hd.py, 2.1, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+    });
+
+    // 5c. Event Horizon Pulse (Stagnation Trap Glow ตรงคอคอด 500 hPa)
+    const ehGlow = project(0, 0, 0);
+    const pulseR = (38 + 8 * Math.sin(pulsePhase)) * camZoom;
+    const grad = ctx.createRadialGradient(ehGlow.px, ehGlow.py, 2, ehGlow.px, ehGlow.py, pulseR);
+    grad.addColorStop(0, 'rgba(255, 215, 0, 0.55)');
+    grad.addColorStop(0.4, 'rgba(255, 64, 129, 0.32)');
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(ehGlow.px, ehGlow.py, pulseR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5d. แอนิเมชันสายลม 3 มิติทะลุคอคอด (Updraft ส้มแดง / Downdraft ฟ้าม่วง)
+    streamParticles.forEach((p, idx) => {
+        const { du, dv, dw, wReal } = sampleTensorUVW(result, p.nx, p.ny, p.nz, throatRatio);
+        p.nx += du;
+        p.ny += dv;
+        p.nz += dw;
+
+        const rBound = getWormholeRadius(p.nz, throatRatio) * 0.92;
+        const rCur = Math.hypot(p.nx, p.ny);
+        if (rCur > rBound || p.nz > 1.02 || p.nz < -1.02) {
+            const ang = (idx / NUM_STREAM_PARTICLES) * Math.PI * 2 + pulsePhase * 0.3;
+            const rInit = rBound * (0.3 + ((idx * 19) % 60) / 100);
+            p.nx = rInit * Math.cos(ang);
+            p.ny = rInit * Math.sin(ang);
+            p.nz = p.nz > 1.02 ? -0.95 : (p.nz < -1.02 ? 0.95 : p.nz * 0.5);
+            p.trail = [];
+        }
+
+        p.trail.push({ x: p.nx, y: p.ny, z: p.nz, w: wReal });
+        if (p.trail.length > TRAIL_LEN) p.trail.shift();
+
+        if (p.trail.length >= 2) {
+            for (let t = 1; t < p.trail.length; t++) {
+                const a = project(p.trail[t - 1].x, p.trail[t - 1].y, p.trail[t - 1].z);
+                const b = project(p.trail[t].x, p.trail[t].y, p.trail[t].z);
+                const alpha = (t / p.trail.length) * 0.92;
+                ctx.beginPath();
+                ctx.moveTo(a.px, a.py);
+                ctx.lineTo(b.px, b.py);
+                ctx.strokeStyle = wToColor(p.trail[t].w, alpha);
+                ctx.lineWidth = 1.2 + (t / p.trail.length) * 1.4;
+                ctx.stroke();
+            }
+            const head = project(p.nx, p.ny, p.nz);
+            ctx.beginPath();
+            ctx.arc(head.px, head.py, 2.2, 0, Math.PI * 2);
+            ctx.fillStyle = wToColor(wReal, 1);
+            ctx.fill();
+        }
+    });
+
+    // 5e. แกน Principal Strain Ellipsoid 3 สี
+    if (result?.core3D) {
+        const { eigenvalues, eigenvectors } = result.core3D;
+        const maxE = Math.max(eigenvalues[0], 1e-24);
+        const axisColors = ['#ff5252', '#69f0ae', '#40c4ff'];
+        for (let k = 0; k < 3; k++) {
+            const len = (throatRatio * 0.55) + 0.35 * Math.sqrt(Math.max(0, eigenvalues[k]) / maxE);
+            const ev = eigenvectors[k];
+            const pA = project(-ev[0] * len, -ev[1] * len, -ev[2] * len);
+            const pB = project(ev[0] * len, ev[1] * len, ev[2] * len);
+            ctx.beginPath();
+            ctx.moveTo(pA.px, pA.py);
+            ctx.lineTo(pB.px, pB.py);
+            ctx.strokeStyle = axisColors[k];
+            ctx.lineWidth = 2.4;
+            ctx.stroke();
+        }
+    }
+
+    // 5f. เข็มทิศ North (N) ที่มุมซ้ายบนของรูป หมุนตามมุมกล้อง 3D จริง
+    const compassX = 34;
+    const compassY = 34;
+    const nVecX = -sinY * 18;
+    const nVecY = -cosY * sinP * 18;
+    ctx.beginPath();
+    ctx.arc(compassX, compassY, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(13, 17, 23, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(139, 148, 158, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    drawArrowHead(ctx, compassX, compassY, compassX + nVecX, compassY + nVecY, '#ff5252', 6.5, 2.2);
+    ctx.fillStyle = '#ffd700';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('N', compassX + nVecX * 1.45, compassY + nVecY * 1.45);
+
+    // 5g. เข็มทิศวงที่ 2 มุมขวาบน: แสดงทิศทางลมชั้น 500 hPa (Steering Direction + องศา + ชื่อทิศ)
+    const c500X = W - 34;
+    const c500Y = 34;
+    ctx.beginPath();
+    ctx.arc(c500X, c500Y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(13, 17, 23, 0.84)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    let steerU = 1, steerV = 0, steerSpd = 0;
+    if (result?.levelMap?.[500]?.center) {
+        const c500 = result.levelMap[500].center;
+        steerU = c500.u;
+        steerV = c500.v;
+        steerSpd = c500.spd;
+    }
+    const steerBearingDeg = (Math.atan2(steerU, steerV) * 180) / Math.PI;
+    const steerInfo = degToCompass16(steerBearingDeg);
+    const steerRad = (steerBearingDeg * Math.PI) / 180;
+    // หมุนตามมุมกล้อง 3D (หรือแสดงทิศจริงบนวงเข็มทิศ 2D)
+    const sVecX = Math.sin(steerRad) * 16;
+    const sVecY = -Math.cos(steerRad) * 16;
+
+    drawArrowHead(ctx, c500X, c500Y, c500X + sVecX, c500Y + sVecY, '#ffffff', 6.5, 2.2);
+    ctx.fillStyle = '#9aa4b2';
+    ctx.font = '9px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    const label500 = result?.levelMap?.[500]
+        ? `ลมยอดเมฆ → ${steerInfo.label} ${steerInfo.deg}° (${(steerSpd * 3.6).toFixed(1)} km/h)`
+        : 'ลมยอดเมฆ → รอคำนวณ';
+    ctx.fillText(label500, W - 12, c500Y + 28);
+
+    if (!wormholeAnimStarted) {
+        wormholeAnimStarted = true;
+        const loop = () => {
+            redrawActive3DSims();
+            redrawActiveAglWindows();
+            requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+    }
+}
+
+const aglDustParticles = Array.from({ length: 36 }, (_, i) => ({
+    x: (i * 0.0279) % 1,
+    y: (i * 0.0613) % 1,
+    r: 1.3 + (i % 3) * 0.7,
+    phase: i * 0.45
+}));
+const aglDustParticlesB = Array.from({ length: 36 }, (_, i) => ({
+    x: (i * 0.0279) % 1,
+    y: (i * 0.0613) % 1,
+    r: 1.3 + (i % 3) * 0.7,
+    phase: i * 0.45
+}));
+
+function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfile, resultObj = lastComputedResult) {
+    if (!targetCanvas || !targetCanvas.parentElement) return;
+    const rect = targetCanvas.parentElement.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const targetW = Math.max(260, Math.floor(rect.width * dpr));
+    const targetH = Math.max(220, Math.floor(rect.height * dpr));
+    if (targetCanvas.width !== targetW || targetCanvas.height !== targetH) {
+        targetCanvas.width = targetW;
+        targetCanvas.height = targetH;
+    }
+    const ctx = targetCanvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const W = rect.width;
+    const H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+
+    const activeSpec = POLLUTANT_SPECS[selectedPollutant === 'temp' ? 'pm25' : selectedPollutant] || POLLUTANT_SPECS.pm25;
+    if (targetCanvas === aglCanvas) {
+        const titleEl = document.getElementById('aglWindowTitle');
+        if (titleEl) {
+            titleEl.textContent = `ชั้นบรรยากาศเหนือพื้นผิว: ${activeSpec.name} & Thermal (+1 m → +1 km)`;
+        }
+    }
+
+    const polMap = profileObj?.[activeSpec.key] || null;
+    const tempMap = profileObj?.temp || null;
+    const botNode = resultObj?.T?.[0]?.[Math.floor(resultObj.T[0].length / 2)]?.[Math.floor(resultObj.T[0].length / 2)];
+    const wBot = botNode ? botNode.w : 0;
+
+    // 5 ระดับหลัก: +1 m, +10 m, +300 m, +500 m, +1 km (เรียงจากบนลงล่าง)
+    const showLevels = [
+        { z: 1000, label: '+1 km' },
+        { z: 500,  label: '+500 m' },
+        { z: 300,  label: '+300 m' },
+        { z: 10,   label: '+10 m' },
+        { z: 1,    label: '+1 m' }
+    ];
+
+    const padTop = 22;
+    const padBot = 24;
+    const colLeft = 64;
+    const colRight = W - 18;
+    const thermalBarX = W - 138;
+    const hazeWidth = Math.max(120, thermalBarX - colLeft - 16);
+    const usableH = H - padTop - padBot;
+
+    // 1. ชั้นหมอก PM / สารที่เลือกแบบเกรเดียนต์จากพื้น (+1m) ขึ้นถึง +1km
+    const polVals = showLevels.map(l => polMap?.[l.z]).filter(v => v != null);
+    const maxPol = polVals.length ? Math.max(...polVals, 1e-6) : 1;
+
+    const bgGrad = ctx.createLinearGradient(0, H - padBot, 0, padTop);
+    const botRatio = polMap?.[1] != null ? Math.min(1, polMap[1] / maxPol) : 0.9;
+    const topRatio = polMap?.[1000] != null ? Math.min(1, polMap[1000] / maxPol) : 0.2;
+    bgGrad.addColorStop(0, `rgba(${activeSpec.rgb}, ${(0.28 * botRatio).toFixed(3)})`);
+    bgGrad.addColorStop(0.45, `rgba(${activeSpec.rgb}, ${(0.14 * ((botRatio + topRatio) * 0.5)).toFixed(3)})`);
+    bgGrad.addColorStop(1, `rgba(${activeSpec.rgb}, ${(0.04 * topRatio).toFixed(3)})`);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(colLeft, padTop, hazeWidth, usableH);
+
+    // 2. แถบ Thermal Temperature Gradient (แดงอุ่นด้านล่าง -> ส้ม -> น้ำเงินเย็นด้านบน)
+    const tGrad = ctx.createLinearGradient(0, H - padBot, 0, padTop);
+    tGrad.addColorStop(0, '#ff4d40');
+    tGrad.addColorStop(0.5, '#f59e0b');
+    tGrad.addColorStop(1, '#3b82f6');
+    ctx.fillStyle = tGrad;
+    ctx.fillRect(thermalBarX, padTop, 10, usableH);
+    ctx.strokeStyle = 'rgba(139, 148, 158, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(thermalBarX, padTop, 10, usableH);
+
+    // 3. อนุภาคฝุ่น/ก๊าซเคลื่อนที่ตามลมแนวดิ่ง wBot
+    const vy = -wBot * 0.035;
+    const activeParticles = (targetCanvas === aglCanvas) ? aglDustParticles : aglDustParticlesB;
+    activeParticles.forEach(p => {
+        p.y += vy - 0.0008 * Math.sin(pulsePhase + p.phase);
+        p.x += 0.0012 * Math.cos(pulsePhase * 0.5 + p.phase);
+        if (p.y < 0) p.y += 1;
+        if (p.y > 1) p.y -= 1;
+        if (p.x < 0) p.x += 1;
+        if (p.x > 1) p.x -= 1;
+        const px = colLeft + 8 + p.x * (hazeWidth - 16);
+        const py = padTop + p.y * usableH;
+        const alpha = 0.25 + 0.45 * p.y;
+        ctx.beginPath();
+        ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${activeSpec.rgb}, ${alpha.toFixed(2)})`;
+        ctx.fill();
+    });
+
+    // 4. เส้นระดับชั้น +1 m, +10 m, +300 m, +500 m, +1 km พร้อมค่า PM และ Temp
+    showLevels.forEach((lvl, idx) => {
+        const y = padTop + (idx / (showLevels.length - 1)) * usableH;
+
+        ctx.beginPath();
+        ctx.moveTo(colLeft, y);
+        ctx.lineTo(colRight, y);
+        ctx.strokeStyle = lvl.z === 1 || lvl.z === 10 ? 'rgba(154, 164, 178, 0.38)' : 'rgba(154, 164, 178, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#9aa4b2';
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lvl.label, colLeft - 8, y);
+
+        const pVal = polMap?.[lvl.z];
+        const pText = pVal != null ? `${pVal.toFixed(activeSpec.dec)} ${activeSpec.unit}` : '--';
+        ctx.fillStyle = '#e6edf3';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(pText, colLeft + 10, y - 7);
+
+        const tVal = tempMap?.[lvl.z];
+        const tText = tVal != null ? `${tVal.toFixed(1)} °C` : '-- °C';
+        ctx.fillStyle = '#9aa4b2';
+        ctx.font = '10.5px monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(tText, thermalBarX + 18, y);
+    });
+
+    // 5. เส้นพื้นผิวดินด้านล่าง (Terrain Surface Baseline)
+    ctx.beginPath();
+    ctx.moveTo(colLeft - 4, H - padBot + 4);
+    ctx.lineTo(colRight, H - padBot + 4);
+    ctx.strokeStyle = 'rgba(110, 118, 129, 0.6)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '9.5px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const elevTxt = window.__wormholeTensor3D?.avgElevation != null
+        ? `ระดับพื้นผิวอ้างอิง (+0 m AGL · Terrain Avg ${window.__wormholeTensor3D.avgElevation.toFixed(0)} m ASL)`
+        : 'ระดับพื้นผิวอ้างอิง (+0 m AGL) · กดคำนวณเพื่อดึงข้อมูลจริง';
+    ctx.fillText(elevTxt, colLeft, H - padBot + 8);
+}
+
+function renderMatrixVisual() {
+    if (!lastComputedResult) return;
+    const { grid, levelMap, bottomLevel } = lastComputedResult;
+    const key = elGridViewSelect.value === 'bottom' ? bottomLevel : Number(elGridViewSelect.value);
+    const lvlData = levelMap[key] || levelMap[bottomLevel];
+    if (!lvlData) return;
+
+    elMatrixGrid.style.gridTemplateColumns = `repeat(${grid.N}, minmax(0, 1fr))`;
+    elMatrixGrid.innerHTML = '';
+
+    lvlData.field.forEach(cell => {
+        const div = document.createElement('div');
+        div.className = 'grid-cell' + (cell.isThroat ? ' throat' : '') + (cell.isCore ? ' core' : '');
+        div.title = `(x:${cell.xIdx}, y:${cell.yIdx}, z:${cell.zIdx}) | ${(cell.spd * 3.6).toFixed(1)} km/h @ ${Math.round(cell.dir)}° | θ=${cell.theta.toFixed(1)}K`;
+        div.innerHTML = `
+            <span class="cell-spd">${(cell.spd * 3.6).toFixed(0)}</span>
+            <span class="cell-dir">${Math.round(cell.dir)}°</span>
+        `;
+        elMatrixGrid.appendChild(div);
+    });
+}
+
+function renderResults(result) {
+    lastComputedResult = result;
+    const { levelResults, levelMap, bottomLevel, timeLabel, grid, core3D } = result;
+
+    const { tierLabel: mLbl } = resolveDynamicWeatherModel(grid);
+    const srcTag = (elDataSource?.value === 'live_api') ? 'Live' : (elDataSource?.value === 'cloudflare_kv' ? 'Cloudflare Worker 0.30°' : 'แคชจำลอง 0.30°');
+    elMetaTime.textContent = `${srcTag} · ${mLbl}: ${timeLabel} · ระยะกริด ${(grid.stepMeters / 1000).toFixed(1)} km`;
+    elApiStats.textContent = `1 Batch Call · T[${result.T.length}][${grid.N}][${grid.N}] (${SIZE_SPECS[grid.sizeKey].label})`;
+
+    const bottom = levelMap[bottomLevel];
+    const top = levelMap[TOP_LEVEL];
+    const throatLayers = THROAT_LEVELS.map(l => levelMap[l]);
+    const throatCoreMean = throatLayers.reduce((s, x) => s + x.throatMeanSpeed, 0) / throatLayers.length;
+
+    let shearSum = 0;
+    for (let i = 0; i < throatLayers.length - 1; i++) {
+        const a = throatLayers[i].center;
+        const b = throatLayers[i + 1].center;
+        shearSum += Math.hypot(b.u - a.u, b.v - a.v);
+    }
+    const meanShear = shearSum / (throatLayers.length - 1);
+
+    const calmScore = Math.max(0, Math.min(1, 1 - throatCoreMean / 15));
+    const shearScore = Math.max(0, Math.min(1, 1 - meanShear / 10));
+    const convScore = bottom.divergence < 0 ? Math.min(1, Math.abs(bottom.divergence) * 1e5 / 4) : 0;
+    const riBonus = core3D.Ri > 0.25 ? 0.10 : 0;
+    const stagnationPct = Math.min(100, Math.round((0.45 * calmScore + 0.25 * shearScore + 0.20 * convScore + riBonus) * 100));
+
+    kpiStagnation.textContent = `${stagnationPct}%`;
+    kpiStagnationNote.textContent = stagnationPct >= 70
+        ? 'กักตัวนิ่งสูงมาก (Strong Stagnation)'
+        : (stagnationPct >= 45 ? 'กักตัวปานกลาง (Moderate)' : 'อากาศถ่ายเทดี (Ventilated)');
+
+    kpiCoreWind.textContent = `${(throatCoreMean * 3.6).toFixed(1)} km/h`;
+    kpiThroatShear.textContent = `Vertical Shear: ${(meanShear * 3.6).toFixed(1)} km/h`;
+    kpiBottomDiv.textContent = `${(bottom.divergence * 1e5).toFixed(2)} ×10⁻⁵`;
+    kpiTopDiv.textContent = `${(top.divergence * 1e5).toFixed(2)} ×10⁻⁵`;
+
+    const mid500 = levelMap[500];
+    kpiDetG.textContent = `${(core3D.invariants.I3 * 1e30).toFixed(2)} ×10⁻³⁰`;
+    kpiEigen.textContent = `2D det=${(mid500.detG * 1e10).toFixed(2)}×10⁻¹⁰`;
+
+    elTensor3dDim.textContent = `T[${result.T.length}][${grid.N}][${grid.N}] @ ${core3D.coreLevel} hPa`;
+    const labels = [['Gxx', 'Gxy', 'Gxz'], ['Gyx', 'Gyy', 'Gyz'], ['Gzx', 'Gzy', 'Gzz']];
+    elMatrixG3DBox.innerHTML = '';
+    for (let i = 0; i < 3; i++) {
+        for (let j = 0; j < 3; j++) {
+            const cell = document.createElement('div');
+            cell.className = 'm3-cell';
+            cell.innerHTML = `<small>${labels[i][j]}</small><strong>${(core3D.G3D[i][j] * 1e10).toFixed(2)}</strong>`;
+            elMatrixG3DBox.appendChild(cell);
+        }
+    }
+
+    elInvEigen3D.textContent = core3D.eigenvalues.map(v => (v * 1e10).toFixed(2)).join(' , ');
+    elInvI123.textContent = `I₁=${(core3D.invariants.I1 * 1e10).toFixed(2)} · I₂=${(core3D.invariants.I2 * 1e20).toFixed(2)} · I₃=${(core3D.invariants.I3 * 1e30).toFixed(2)}`;
+    elInvQCriterion.textContent = `${(core3D.Q * 1e10).toFixed(3)} ×10⁻¹⁰ (${core3D.Q > 0 ? 'Vortex Trap' : 'Shear/Strain'})`;
+    elInvOmegaHel.textContent = `(${core3D.omegaVec.map(v => (v * 1e5).toFixed(1)).join(', ')})×10⁻⁵ | H=${(core3D.helicity * 1e4).toFixed(2)}`;
+
+    // แสดงผล FTLE, Richardson Number (Ri), N^2, Ertel PV
+    elSciFtle.textContent = `${(core3D.ftle * 1e5).toFixed(2)} ×10⁻⁵ s⁻¹ (Aniso=${core3D.anisotropy.toFixed(2)})`;
+    elSciRi.textContent = `${core3D.Ri.toFixed(2)} (${core3D.Ri > 0.25 ? 'Laminar Trap' : 'Turbulent Mix'})`;
+    elSciN2.textContent = `${(core3D.N2 * 1e4).toFixed(2)} ×10⁻⁴ s⁻²`;
+    elSciPV.textContent = `${core3D.ertelPV.toFixed(3)} PVU (f=${(core3D.fCoriolis * 1e5).toFixed(2)}×10⁻⁵)`;
+
+    const trapSummary = [];
+    trapSummary.push(core3D.Q > 0 ? '• Q > 0: แกนกลางมีลักษณะกักตัวหมุนวน (Vortex Core)' : '• Q ≤ 0: เด่นด้านแรงเฉือน/การยืดตัว (Shear-Dominated)');
+    trapSummary.push(core3D.Ri > 0.25 ? '• Ri > 0.25: ชั้นบรรยากาศมีเสถียรภาพสูง กดการผสมแนวดิ่ง (Thermal Lid)' : '• Ri ≤ 0.25: มีแรงเฉือนแนวดิ่งพอจะเกิดการผสมปั่นป่วน');
+    trapSummary.push(bottom.divergence < 0 ? '• ปากหลุมล่าง D < 0: มวลอากาศลู่เข้าสู่แกนกลาง (Inflow)' : '• ปากหลุมล่าง D ≥ 0: มวลอากาศกระจายออกด้านล่าง');
+    elSciVerdict.innerHTML = trapSummary.map(s => `<span>${s}</span>`).join('');
+
+    elTableBody.innerHTML = '';
+    [...levelResults].reverse().forEach(item => {
+        const isThroat = THROAT_LEVELS.includes(item.levelHpa);
+        const roleTxt = item.levelHpa === TOP_LEVEL
+            ? 'ปากหลุมบน (Outflow)'
+            : (isThroat ? 'คอคอดรูหนอน (Throat)' : 'ปากหลุมล่าง (Inflow)');
+        const tr = document.createElement('tr');
+        if (isThroat) tr.className = 'throat-row';
+        tr.innerHTML = `
+            <td><strong>${item.levelHpa} hPa</strong></td>
+            <td>${roleTxt}</td>
+            <td>${(item.meanSpeed * 3.6).toFixed(1)}</td>
+            <td>${Math.round(item.center.dir)}°</td>
+            <td>${(item.divergence * 1e5).toFixed(2)}</td>
+            <td>${(item.vorticity * 1e5).toFixed(2)}</td>
+            <td>${(item.deformation * 1e5).toFixed(2)}</td>
+            <td>${(item.detG * 1e10).toFixed(3)}</td>
+        `;
+        elTableBody.appendChild(tr);
+    });
+
+    renderMatrixVisual();
+    draw3DWormholeCube();
+}
+
+
+// 6. แบบจำลองประมาณค่าก๊าซและฝุ่นตามความสูงเหนือพื้น (1m, 10m, 50m, 100m, 500m, 1000m AGL)
+// ออฟเซตด้วยความสูง Terrain เฉลี่ยจริง + ใช้ w (Updraft/Downdraft) และ Richardson Number (Ri)
+function computeAglProfileMap(aq, T, core3D, avgElevation, avgTemp2m) {
+    const botNode = T?.[0]?.[Math.floor(T[0].length / 2)]?.[Math.floor(T[0].length / 2)];
+    const botGeopotential = botNode ? botNode.z : 1000;
+    const botAgl = Math.max(0, botGeopotential - avgElevation);
+    const wBot = botNode ? botNode.w : 0;
+    const spdBot = botNode ? Math.max(0.5, botNode.spd) : 2.0;
+    const Ri = core3D?.Ri ?? 0.3;
+
+    const stabilityFactor = Ri > 0.25 ? Math.max(0.15, 1 / (1 + 2.5 * Ri)) : Math.min(2.5, 1 + 0.5 * (0.25 - Ri));
+    const Kz = Math.max(1.5, Math.min(65, (2.5 + spdBot * 3.2) * stabilityFactor));
+
+    const tBotAir = botNode ? botNode.tempC : 20;
+    const t2m = typeof avgTemp2m === 'number' ? avgTemp2m : (tBotAir + 0.0065 * Math.max(0, botAgl - 2));
+    const lapsePerM = botAgl > 30 ? (tBotAir - t2m) / (botAgl - 2) : -0.0065;
+
+    const speciesList = Object.values(POLLUTANT_SPECS);
+    const profileMap = {};
+    speciesList.forEach(sp => {
+        profileMap[sp.key] = {};
+        AGL_LEVELS.forEach(lvl => {
+            if (sp.isTemp) {
+                profileMap[sp.key][lvl.z] = t2m + lapsePerM * (lvl.z - 2);
+            } else {
+                profileMap[sp.key][lvl.z] = aq ? computeAglEstimate(aq[sp.key], sp, lvl.z, wBot, Ri, Kz) : null;
+            }
+        });
+    });
+    return { profileMap, botAgl };
+}
+
+function renderAglDispersionProfile(aq, T, levelsAsc, core3D, avgElevation, bottomLevel, avgTemp2m) {
+    const bodyEl = document.getElementById('aglProfileBody');
+    const metaEl = document.getElementById('terrainMeta');
+    if (!bodyEl) return;
+
+    const { profileMap, botAgl } = computeAglProfileMap(aq, T, core3D, avgElevation, avgTemp2m);
+    if (metaEl) {
+        metaEl.textContent = `Terrain Avg: ${avgElevation.toFixed(0)} m ASL · ${bottomLevel} hPa: ${botAgl.toFixed(0)} m AGL`;
+    }
+    const speciesList = Object.values(POLLUTANT_SPECS);
+    lastAglProfile = profileMap;
+
+    bodyEl.innerHTML = '';
+    AGL_LEVELS.forEach(lvl => {
+        const tr = document.createElement('tr');
+        if (lvl.z === 1 || lvl.z === 10) tr.className = 'throat-row';
+        const cells = speciesList.map(sp => {
+            const v = profileMap[sp.key][lvl.z];
+            return `<td>${v != null ? v.toFixed(sp.dec) : '--'}</td>`;
+        }).join('');
+        tr.innerHTML = `<td><strong>${lvl.label}</strong></td>${cells}`;
+        bodyEl.appendChild(tr);
+    });
+}
+
+const dualCamB = { yaw: 0.55, pitch: 0.35, zoom: 1.0 };
+let dualResultA = null;
+let dualResultB = null;
+let dualAglB = null;
+
+function redrawActiveAglWindows() {
+    drawAglLayersWindow();
+    const row2 = document.getElementById('sciGridRow2');
+    if (row2 && row2.style.display !== 'none' && dualResultB) {
+        drawAglLayersWindow(document.getElementById('aglLayersCanvasB'), dualAglB, dualResultB);
+    }
+}
+
+function renderForecastBoxHtml(boxEl, forecastObj) {
+    if (!boxEl || !forecastObj) return;
+    boxEl.className = `tmd-forecast-box ${forecastObj.verticalTag || 'neutral'}`;
+    boxEl.innerHTML =
+        `<div class="tmd-zone-badge">📍 ${forecastObj.zoneLabel}</div>` +
+        `<div class="tmd-forecast-row"><strong>พื้นที่ครอบคลุม:</strong> ${forecastObj.coverageText}</div>` +
+        `<div class="tmd-forecast-row"><strong>คำพยากรณ์ (กรมอุตุฯ):</strong> ${forecastObj.forecastText}</div>`;
+}
+
+async function computeZoneTensor(lat, lon, rKm, bottomLevel, hourOffset, includeAq = false) {
+    const grid = buildWormholeCoordinates(lat, lon, rKm * 1000, currentSize);
+    const gfsRes = await fetchOpenMeteoBatch(grid, bottomLevel, hourOffset);
+    let aqRes = null;
+    if (includeAq) {
+        await new Promise(r => setTimeout(r, 350));
+        aqRes = await fetchAirQualityBatch(grid, hourOffset).catch(() => null);
+    }
+    const { levelsAsc, timeLabel, datasets, timeIdx, avgElevation, avgTemp2m, dataBankEntry } = gfsRes;
+    const T = build3DTensorField(grid, datasets, timeIdx, levelsAsc);
+    const core3D = computeCore3DTensor(T, grid);
+    const levelResults = levelsAsc.map((_, zIdx) => computeLevelMetrics(T, grid, zIdx));
+    const levelMap = {};
+    levelResults.forEach(r => { levelMap[r.levelHpa] = r; });
+    const bottomLvl = levelMap[bottomLevel];
+    const tLayers = THROAT_LEVELS.map(l => levelMap[l]).filter(Boolean);
+    const tCoreMean = tLayers.length ? tLayers.reduce((s, x) => s + x.throatMeanSpeed, 0) / tLayers.length : 0;
+    let sSum = 0;
+    for (let i = 0; i < tLayers.length - 1; i++) {
+        const a = tLayers[i].center, b = tLayers[i + 1].center;
+        sSum += Math.hypot(b.u - a.u, b.v - a.v);
+    }
+    const mShear = tLayers.length > 1 ? sSum / (tLayers.length - 1) : 0;
+    const cScore = Math.max(0, Math.min(1, 1 - tCoreMean / 15));
+    const sScore = Math.max(0, Math.min(1, 1 - mShear / 10));
+    const dScore = (bottomLvl && bottomLvl.divergence < 0) ? Math.min(1, Math.abs(bottomLvl.divergence) * 1e5 / 4) : 0;
+    const rBonus = core3D.Ri > 0.25 ? 0.10 : 0;
+    core3D.stagnationPct = Math.min(100, Math.round((0.45 * cScore + 0.25 * sScore + 0.20 * dScore + rBonus) * 100));
+    core3D.coreSpeedKmh = Number((tCoreMean * 3.6).toFixed(1));
+    return { T, grid, core3D, levelResults, levelMap, bottomLevel, timeLabel, levelsAsc, aqRes, avgElevation, avgTemp2m, dataBankEntry };
+}
+
+function redrawActive3DSims() {
+    draw3DWormholeCube();
+    const row2 = document.getElementById('sciGridRow2');
+    if (row2 && row2.style.display !== 'none' && dualResultB) {
+        draw3DWormholeCube(document.getElementById('wormhole3dCanvasB'), dualResultB, dualCamB);
+    }
+}
+
+async function runWormholeCalculation() {
+    const centerLat = parseFloat(elLat.value);
+    const centerLon = parseFloat(elLon.value);
+    const radiusKm = parseFloat(elRadiusKm.value);
+    const bottomLevel = Number(elBottomLevel.value);
+    const hourOffset = Number(elHour.value);
+
+    if (!Number.isFinite(centerLat) || !Number.isFinite(centerLon) || !Number.isFinite(radiusKm)) {
+        setStatus('กรุณาระบุ Lat, Lon และรัศมีให้ถูกต้อง', 'err');
+        return;
+    }
+
+    setStatus('กำลังคำนวณข้อมูล...', 'busy');
+    elBtnCompute.disabled = true;
+
+    const row2 = document.getElementById('sciGridRow2');
+    const panelTitle = document.getElementById('wormholePanelTitle');
+    const canvas3dLabel = document.getElementById('canvas3dLabel');
+    const aglWinTitle = document.getElementById('aglWindowTitle');
+    const aglWinMeta = document.getElementById('aglWindowMeta');
+    const fcCards = document.getElementById('tmdForecastCards');
+    const fcSingle = document.getElementById('singleForecastBox');
+    const fcDualA = document.getElementById('dualForecastBoxA');
+    const fcDualB = document.getElementById('dualForecastBoxB');
+
+    const splitSpec = typeof window.resolveAsymmetricSplit === 'function'
+        ? window.resolveAsymmetricSplit(selectedAreaLabel)
+        : null;
+
+    try {
+        updateAffectedAreasBar(centerLat, centerLon, radiusKm, selectedAreaLabel);
+
+        if (splitSpec) {
+            if (fcCards) fcCards.classList.add('dual-mode');
+            if (fcSingle) fcSingle.style.display = 'none';
+            if (fcDualA) fcDualA.style.display = 'flex';
+            if (fcDualB) fcDualB.style.display = 'flex';
+            if (row2) row2.style.display = 'grid';
+
+            const zRad = splitSpec.radius || radiusKm;
+            setStatus(`กำลังคำนวณ ${splitSpec.zone1.label} (แถวบน)...`, 'busy');
+            const resA = await computeZoneTensor(splitSpec.zone1.lat, splitSpec.zone1.lon, zRad, bottomLevel, hourOffset, true);
+            dualResultA = resA;
+            if (panelTitle) panelTitle.textContent = `🌀 ${splitSpec.zone1.label} — 3D Wormhole`;
+            if (canvas3dLabel) canvas3dLabel.textContent = `Stagnation ${resA.core3D.stagnationPct}% · ลมแกน ${resA.core3D.coreSpeedKmh.toFixed(1)} km/h`;
+            if (aglWinTitle) aglWinTitle.textContent = `🌫️ ${splitSpec.zone1.label} — PM 2.5 & Thermal (+1 m → +1 km)`;
+            if (aglWinMeta) aglWinMeta.textContent = `PM 2.5: ${resA.aqRes?.pm25 != null ? resA.aqRes.pm25.toFixed(1) + ' µg/m³' : '--'} · T2m: ${resA.avgTemp2m != null ? resA.avgTemp2m.toFixed(1) + '°C' : '--'}`;
+
+            renderResults(resA);
+            renderAirTelemetryDock(resA.aqRes, resA.T, resA.levelsAsc);
+            renderAglDispersionProfile(resA.aqRes, resA.T, resA.levelsAsc, resA.core3D, resA.avgElevation, bottomLevel, resA.avgTemp2m);
+            const fcA = window.composeTmdForecast?.(splitSpec.zone1.label, resA, resA.dataBankEntry, splitSpec.zone1.coverage);
+            renderForecastBoxHtml(fcDualA, fcA);
+            draw3DWormholeCube();
+            drawAglLayersWindow();
+
+            if (elDataSource?.value === 'live_api') {
+                setStatus(`กำลังคำนวณ ${splitSpec.zone2.label} (แถวล่าง)...`, 'busy');
+                await new Promise(r => setTimeout(r, 2500));
+            }
+            const resB = await computeZoneTensor(splitSpec.zone2.lat, splitSpec.zone2.lon, zRad, bottomLevel, hourOffset, true);
+            dualResultB = resB;
+            dualAglB = computeAglProfileMap(resB.aqRes, resB.T, resB.core3D, resB.avgElevation, resB.avgTemp2m).profileMap;
+            document.getElementById('wormholePanelTitleB').textContent = `🌀 ${splitSpec.zone2.label} — 3D Wormhole`;
+            document.getElementById('canvas3dLabelB').textContent = `Stagnation ${resB.core3D.stagnationPct}% · ลมแกน ${resB.core3D.coreSpeedKmh.toFixed(1)} km/h`;
+            document.getElementById('aglWindowTitleB').textContent = `🌫️ ${splitSpec.zone2.label} — PM 2.5 & Thermal (+1 m → +1 km)`;
+            document.getElementById('aglWindowMetaB').textContent = `PM 2.5: ${resB.aqRes?.pm25 != null ? resB.aqRes.pm25.toFixed(1) + ' µg/m³' : '--'} · T2m: ${resB.avgTemp2m != null ? resB.avgTemp2m.toFixed(1) + '°C' : '--'}`;
+
+            const fcB = window.composeTmdForecast?.(splitSpec.zone2.label, resB, resB.dataBankEntry, splitSpec.zone2.coverage);
+            renderForecastBoxHtml(fcDualB, fcB);
+
+            window.ECD_DATA_BANK?.saveSnapshot(splitSpec.zone1.label, { ...resA.dataBankEntry, wormhole: resA.core3D, forecast: fcA });
+            window.ECD_DATA_BANK?.saveSnapshot(splitSpec.zone2.label, { ...resB.dataBankEntry, wormhole: resB.core3D, forecast: fcB });
+
+            window.__wormholeTensor3D = { T: resA.T, grid: resA.grid, core3D: resA.core3D, levelMap: resA.levelMap, aq: resA.aqRes, avgElevation: resA.avgElevation, timeLabel: resA.timeLabel, dual: { resA, resB } };
+            redrawActive3DSims();
+            redrawActiveAglWindows();
+            setStatus(`คำนวณ Dual 2 ชั้น (${splitSpec.zone1.label} / ${splitSpec.zone2.label}) สำเร็จ`, 'ok');
+        } else {
+            dualResultA = null;
+            dualResultB = null;
+            dualAglB = null;
+            if (fcCards) fcCards.classList.remove('dual-mode');
+            if (fcSingle) fcSingle.style.display = 'flex';
+            if (fcDualA) fcDualA.style.display = 'none';
+            if (fcDualB) fcDualB.style.display = 'none';
+            if (row2) row2.style.display = 'none';
+            if (panelTitle) panelTitle.textContent = '3D Wormhole Tensor Cube & Principal Strain Ellipsoid';
+            if (canvas3dLabel) canvas3dLabel.textContent = 'ลากเมาส์เพื่อหมุน 3 มิติ';
+            if (aglWinTitle) aglWinTitle.textContent = 'ชั้นบรรยากาศเหนือพื้นผิว: PM 2.5 & Thermal (+1 m → +1 km)';
+            if (aglWinMeta) aglWinMeta.textContent = 'คลิกเลือกสารจากแถบขวา';
+
+            const res = await computeZoneTensor(centerLat, centerLon, radiusKm, bottomLevel, hourOffset, true);
+            const fc = window.composeTmdForecast?.(selectedAreaLabel || 'พื้นที่ที่เลือก', res, res.dataBankEntry, `${selectedAreaLabel || 'รอบจุดศูนย์กลาง'} (รัศมี ${Math.round(radiusKm)} กม.)`);
+            renderForecastBoxHtml(fcSingle, fc);
+            window.ECD_DATA_BANK?.saveSnapshot(selectedAreaLabel || `${centerLat.toFixed(2)},${centerLon.toFixed(2)}`, { ...res.dataBankEntry, wormhole: res.core3D, forecast: fc });
+
+            window.__wormholeTensor3D = { T: res.T, grid: res.grid, core3D: res.core3D, levelMap: res.levelMap, aq: res.aqRes, avgElevation: res.avgElevation, timeLabel: res.timeLabel };
+            renderResults(res);
+            renderAirTelemetryDock(res.aqRes, res.T, res.levelsAsc);
+            renderAglDispersionProfile(res.aqRes, res.T, res.levelsAsc, res.core3D, res.avgElevation, bottomLevel, res.avgTemp2m);
+            redrawActive3DSims();
+            redrawActiveAglWindows();
+            setStatus('คำนวณ Tensor 3D (x,y,z) สำเร็จ', 'ok');
+        }
+    } catch (err) {
+        console.error(err);
+        setStatus(`ผิดพลาด: ${err.message}`, 'err');
+    } finally {
+        elBtnCompute.disabled = false;
+    }
+}
+
+function loadFromFootprint(tensor) {
+    if (!tensor?.center) return false;
+    elLat.value = Number(tensor.center.lat).toFixed(4);
+    elLon.value = Number(tensor.center.lng ?? tensor.center.lon).toFixed(4);
+    if (typeof tensor.radius === 'number') {
+        elRadiusKm.value = Math.max(2, Math.round(tensor.radius / 1000));
+    }
+    return true;
+}
+
+function syncFromSavedFootprint() {
+    try {
+        const raw = localStorage.getItem(FOOTPRINT_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (loadFromFootprint(parsed)) {
+                setStatus('ดึงพิกัดจาก Footprint ล่าสุดแล้ว', 'ok');
+                return true;
+            }
+        }
+    } catch (_) {}
+    setStatus('พร้อมคำนวณ (Open-Meteo GFS)', '');
+    return false;
+}
+
+// 3D Canvas Mouse Rotate & Zoom
+if (canvas3d) {
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas3d.addEventListener('mousedown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        camYaw += (e.clientX - lastX) * 0.01;
+        camPitch = Math.max(-1.2, Math.min(1.2, camPitch + (e.clientY - lastY) * 0.01));
+        lastX = e.clientX;
+        lastY = e.clientY;
+        draw3DWormholeCube();
+    });
+    canvas3d.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camZoom = Math.max(0.55, Math.min(2.2, camZoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+        draw3DWormholeCube();
+    }, { passive: false });
+}
+
+document.querySelectorAll('#sizeSelector button').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('#sizeSelector button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSize = btn.dataset.size;
+        if (lastComputedResult) runWormholeCalculation();
+        else draw3DWormholeCube();
+    });
+});
+
+elGridViewSelect.addEventListener('change', renderMatrixVisual);
+elBtnCompute.addEventListener('click', runWormholeCalculation);
+elBtnSync.addEventListener('click', syncFromSavedFootprint);
+function bindIndependent3dControls(el, camObj, resGetter) {
+    if (!el) return;
+    let dragging = false, lx = 0, ly = 0;
+    el.addEventListener('mousedown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener('mouseup', () => { dragging = false; });
+    window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        camObj.yaw += (e.clientX - lx) * 0.01;
+        camObj.pitch = Math.max(-1.2, Math.min(1.2, camObj.pitch + (e.clientY - ly) * 0.01));
+        lx = e.clientX;
+        ly = e.clientY;
+        draw3DWormholeCube(el, resGetter(), camObj);
+    });
+    el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camObj.zoom = Math.max(0.55, Math.min(2.2, camObj.zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
+        draw3DWormholeCube(el, resGetter(), camObj);
+    }, { passive: false });
+}
+bindIndependent3dControls(document.getElementById('wormhole3dCanvasB'), dualCamB, () => dualResultB);
+window.addEventListener('resize', () => { redrawActive3DSims(); redrawActiveAglWindows(); });
+
+window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (data?.protocol === 'WORMHOLE_TENSOR' && data.event === 'FOOTPRINT_READY' && data.tensor) {
+        try { localStorage.setItem(FOOTPRINT_STORAGE_KEY, JSON.stringify(data.tensor)); } catch (_) {}
+        if (loadFromFootprint(data.tensor)) {
+            runWormholeCalculation();
+        }
+    }
+});
+
+// ถ้าถูกคลิกส่งมาจากหน้า 77 จังหวัด (?lat=...&lon=...&province=...) ให้คำนวณ 3D ของจังหวัดนั้นทันที
+(function initFromQueryParams() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const qLat = parseFloat(params.get('lat'));
+        const qLon = parseFloat(params.get('lon'));
+        const qRad = parseFloat(params.get('radius'));
+        const qZoom = parseFloat(params.get('zoom'));
+        const qZIdx = parseInt(params.get('zIdx'), 10);
+        if (Number.isFinite(qZIdx)) activeZoomIdx = Math.max(0, Math.min(8, qZIdx));
+        else if (Number.isFinite(qZoom)) activeZoomIdx = Math.max(0, Math.min(8, Math.round(qZoom - 3)));
+        else if (Number.isFinite(qRad)) activeZoomIdx = inferZoomIdxFromRadiusKm(qRad);
+        const qProv = params.get('province');
+        const qSize = (params.get('size') || '').toUpperCase();
+        if (['S', 'M', 'L'].includes(qSize)) {
+            currentSize = qSize;
+        } else if (Number.isFinite(qRad)) {
+            currentSize = qRad < 20 ? 'S' : (qRad < 30 ? 'M' : 'L');
+        } else {
+            currentSize = 'L';
+        }
+        document.querySelectorAll('#sizeSelector button').forEach(b => {
+            b.classList.toggle('active', b.dataset.size === currentSize);
+        });
+        if (qProv) {
+            selectedAreaLabel = qProv;
+            const h1 = document.querySelector('.sensor-header h1');
+            if (h1) h1.textContent = `Wormhole Stagnation Metric Tensor — ${qProv}`;
+        }
+        if (Number.isFinite(qLat) && Number.isFinite(qLon)) {
+            elLat.value = qLat.toFixed(4);
+            elLon.value = qLon.toFixed(4);
+            if (Number.isFinite(qRad)) elRadiusKm.value = Math.round(qRad);
+            updateAffectedAreasBar(qLat, qLon, parseFloat(elRadiusKm.value), selectedAreaLabel);
+            runWormholeCalculation();
+            return;
+        }
+    } catch (_) {}
+    syncFromSavedFootprint();
+})();
+
+document.querySelectorAll('.dock-item[data-pollutant]').forEach(el => {
+    el.addEventListener('click', () => {
+        selectedPollutant = el.dataset.pollutant || 'pm25';
+        document.querySelectorAll('.dock-item[data-pollutant]').forEach(d => d.classList.remove('active-pollutant'));
+        el.classList.add('active-pollutant');
+        redrawActiveAglWindows();
+    });
+});
+draw3DWormholeCube();
+drawAglLayersWindow();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thailand 77-Province Animated Wormhole Overlay</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.4.0/dist/leaflet.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { width: 100%; height: 100%; background: #0b0e14; color: #e6edf3; font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; }
+        #map { width: 100%; height: 100%; background: #0b0e14; }
+        #wormholeOverlayCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 650;
+            pointer-events: none;
+        }
+        .hud-bar {
+            position: absolute;
+            top: 12px; left: 56px; right: 12px;
+            z-index: 900;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(15, 20, 28, 0.90);
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 8px 12px;
+            backdrop-filter: blur(8px);
+        }
+        .hud-title { font-size: 13px; font-weight: 700; color: #58a6ff; }
+        .hud-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .time-pills { display: inline-flex; border: 1px solid #30363d; border-radius: 6px; overflow: hidden; }
+        .time-pills button {
+            background: #0d1117; border: none; border-right: 1px solid #30363d;
+            color: #c9d1d9; padding: 4px 8px; font-size: 11px; cursor: pointer;
+        }
+        .time-pills button:last-child { border-right: none; }
+        .time-pills button.active { background: #1f6feb; color: #fff; font-weight: 700; }
+        .btn-act {
+            background: #238636; border: 1px solid #2ea043; color: #fff;
+            padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+        }
+        .btn-act:disabled { opacity: 0.6; cursor: wait; }
+        .status-txt { font-size: 11px; color: #8b949e; }
+        .hover-tip {
+            position: fixed;
+            display: none;
+            z-index: 1000;
+            pointer-events: none;
+            background: rgba(13, 17, 23, 0.95);
+            border: 1px solid #58a6ff;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 11.5px;
+            line-height: 1.45;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+        }
+        .legend-pill {
+            position: absolute;
+            bottom: 14px; left: 14px;
+            z-index: 900;
+            background: rgba(15, 20, 28, 0.90);
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 11px;
+            display: flex; gap: 12px; align-items: center;
+        }
+        .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <canvas id="wormholeOverlayCanvas"></canvas>
+
+    <div class="hud-bar">
+        <div>
+            <div class="hud-title">🇹🇭 Thailand 77-Province Animated Wormhole Overlay (8 รอบ/วัน · คลิกจังหวัดเพื่อหมุนดู 3D)</div>
+            <div id="statusText" class="status-txt">พร้อมแสดงผล — กด "⚡ อัปเดต 77 จังหวัด" เพื่อดึงข้อมูลจริง 8 ช่วงเวลา</div>
+        </div>
+        <div class="hud-controls">
+            <div id="timePills" class="time-pills">
+                <button data-hour="1">01:00</button>
+                <button data-hour="4">04:00</button>
+                <button data-hour="7" class="active">07:00</button>
+                <button data-hour="10">10:00</button>
+                <button data-hour="13">13:00</button>
+                <button data-hour="16">16:00</button>
+                <button data-hour="19">19:00</button>
+                <button data-hour="22">22:00</button>
+            </div>
+            <button id="btnUpdate77" class="btn-act">⚡ อัปเดต 77 จังหวัด</button>
+        </div>
+    </div>
+
+    <div class="legend-pill">
+        <span><i class="dot" style="background:#ff5722;"></i>Updraft (ฝน/ยกตัว)</span>
+        <span><i class="dot" style="background:#00e5ff;"></i>Downdraft (กดทับ/ฝุ่นสะสม)</span>
+        <span><i class="dot" style="background:#bc8cff;"></i>PM 2.5 สูง</span>
+    </div>
+
+    <div id="hoverTip" class="hover-tip"></div>
+
+    <script src="https://unpkg.com/leaflet@1.4.0/dist/leaflet.js"></script>
+    <script src="provinces-77.js"></script>
+    <script>
+        const CACHE_KEY = 'thailand_77_wormhole_cache_v1';
+        const PROVINCES = window.THAILAND_77_PROVINCES || [];
+
+        const map = L.map('map', { zoomSnap: 0.5, preferCanvas: true }).setView([13.2, 101.0], 6);
+        fetch('../admin1.geojson').then(r => r.ok ? r.json() : null).then(gj => {
+            if (!gj) return;
+            L.geoJSON(gj, {
+                style: () => ({
+                    fillColor: '#b8860b',
+                    fillOpacity: 0.28,
+                    color: '#ffd700',
+                    weight: 0.85,
+                    opacity: 0.85
+                })
+            }).addTo(map);
+        }).catch(() => {});
+
+        const canvas = document.getElementById('wormholeOverlayCanvas');
+        const ctx = canvas.getContext('2d');
+        const statusEl = document.getElementById('statusText');
+        const btnUpdate77 = document.getElementById('btnUpdate77');
+        const hoverTip = document.getElementById('hoverTip');
+
+        let selectedHour = 7;
+        let cacheData = loadCache();
+        let animPhase = 0;
+
+        function loadCache() {
+            try {
+                const raw = localStorage.getItem(CACHE_KEY);
+                return raw ? JSON.parse(raw) : { updatedAt: null, byProvince: {} };
+            } catch (_) {
+                return { updatedAt: null, byProvince: {} };
+            }
+        }
+
+        function saveCache(data) {
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+        }
+
+        function uv(spd, dir) {
+            const r = (dir * Math.PI) / 180;
+            return { u: -spd * Math.sin(r), v: -spd * Math.cos(r) };
+        }
+
+        // ดึงข้อมูลทั้ง 77 จังหวัดแบบ Batch (แบ่งชุดละ 26 จังหวัด -> ใช้แค่ 6 Calls ต่อรอบ!)
+        async function updateAll77Provinces() {
+            btnUpdate77.disabled = true;
+            statusEl.textContent = 'กำลังดึงข้อมูล GFS + PM2.5 ทั้ง 77 จังหวัด (Batch Mode)...';
+            const nextMap = {};
+
+            try {
+                const CHUNK = 26;
+                for (let i = 0; i < PROVINCES.length; i += CHUNK) {
+                    const batch = PROVINCES.slice(i, i + CHUNK);
+                    const lats = batch.map(p => p.lat).join(',');
+                    const lons = batch.map(p => p.lon).join(',');
+
+                    const gfsUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}`
+                        + `&hourly=wind_speed_900hPa,wind_direction_900hPa,wind_speed_500hPa,wind_direction_500hPa,wind_speed_200hPa,wind_direction_200hPa`
+                        + `&models=gfs_seamless&wind_speed_unit=ms&forecast_days=2&timezone=Asia%2FBangkok`;
+                    const aqUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lats}&longitude=${lons}`
+                        + `&hourly=pm2_5,carbon_monoxide,ozone&forecast_days=2&timezone=Asia%2FBangkok`;
+
+                    const [gfsRes, aqRes] = await Promise.all([fetch(gfsUrl), fetch(aqUrl)]);
+                    const gfsList = await gfsRes.json();
+                    const aqList = await aqRes.json();
+                    const gArr = Array.isArray(gfsList) ? gfsList : [gfsList];
+                    const aArr = Array.isArray(aqList) ? aqList : [aqList];
+
+                    batch.forEach((prov, idx) => {
+                        const gh = gArr[idx]?.hourly || {};
+                        const ah = aArr[idx]?.hourly || {};
+                        const times = gh.time || [];
+                        const slots = {};
+
+                        [1, 4, 7, 10, 13, 16, 19, 22].forEach(hr => {
+                            const tIdx = times.findIndex(t => new Date(t).getHours() === hr);
+                            const useIdx = tIdx >= 0 ? tIdx : 0;
+                            const s9 = gh.wind_speed_900hPa?.[useIdx] ?? 0;
+                            const d9 = gh.wind_direction_900hPa?.[useIdx] ?? 0;
+                            const s5 = gh.wind_speed_500hPa?.[useIdx] ?? 0;
+                            const d5 = gh.wind_direction_500hPa?.[useIdx] ?? 0;
+                            const s2 = gh.wind_speed_200hPa?.[useIdx] ?? 0;
+                            const d2 = gh.wind_direction_200hPa?.[useIdx] ?? 0;
+                            const pm25 = ah.pm2_5?.[useIdx] ?? 0;
+                            const v5 = uv(s5, d5);
+                            // ประมาณค่าแนวโน้ม Updraft/Downdraft จากความต่างลมชั้นบน-ล่าง + PM2.5
+                            const shearScore = Math.max(0, 1 - s5 / 16);
+                            const wTrend = (s2 - s9) > 4 ? 0.08 : ((s9 < 3 && pm25 > 30) ? -0.09 : (s9 - s5) * 0.01);
+
+                            slots[hr] = {
+                                s9: (s9 * 3.6).toFixed(1),
+                                s5: (s5 * 3.6).toFixed(1),
+                                steerDeg: Math.round((Math.atan2(v5.u, v5.v) * 180) / Math.PI),
+                                pm25: Number(pm25.toFixed(1)),
+                                wTrend,
+                                stagnation: Math.round(shearScore * 100)
+                            };
+                        });
+                        nextMap[prov.id] = slots;
+                    });
+                }
+
+                cacheData = { updatedAt: new Date().toLocaleTimeString('th-TH'), byProvince: nextMap };
+                saveCache(cacheData);
+                statusEl.textContent = `อัปเดตครบ 77 จังหวัดแล้ว (เวลา ${cacheData.updatedAt} · ใช้แค่ 6 Batch Calls)`;
+            } catch (err) {
+                statusEl.textContent = `เกิดข้อผิดพลาด: ${err.message}`;
+            } finally {
+                btnUpdate77.disabled = false;
+            }
+        }
+
+        function draw77Overlay() {
+            const size = map.getSize();
+            const dpr = window.devicePixelRatio || 1;
+            if (canvas.width !== size.x * dpr || canvas.height !== size.y * dpr) {
+                canvas.width = size.x * dpr;
+                canvas.height = size.y * dpr;
+            }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, size.x, size.y);
+
+            animPhase += 0.05;
+            const z = map.getZoom();
+            const iconR = Math.max(5.5, Math.min(18, (z - 3.5) * 3.2));
+
+            PROVINCES.forEach((prov, idx) => {
+                const pt = map.latLngToContainerPoint([prov.lat, prov.lon]);
+                if (pt.x < -30 || pt.y < -30 || pt.x > size.x + 30 || pt.y > size.y + 30) return;
+
+                const slot = cacheData.byProvince?.[prov.id]?.[selectedHour];
+                const isUp = slot ? slot.wTrend > 0.01 : (idx % 2 === 0);
+                const pmHigh = slot && slot.pm25 >= 37.5;
+                const mainClr = pmHigh ? '#bc8cff' : (isUp ? '#ff5722' : '#00e5ff');
+
+                // วงแหวนแอนิเมชันหมุนวนขนาดเล็กพอดีจังหวัด
+                const rot = animPhase * (isUp ? 1 : -1) + idx * 0.4;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, iconR, rot, rot + Math.PI * 1.45);
+                ctx.strokeStyle = mainClr;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // แกนกลาง + ลูกศรทิศ 500h
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, iconR * 0.32, 0, Math.PI * 2);
+                ctx.fillStyle = slot ? mainClr : 'rgba(255,255,255,0.45)';
+                ctx.fill();
+
+                if (slot) {
+                    const rad = (slot.steerDeg * Math.PI) / 180;
+                    const ax = pt.x + Math.sin(rad) * (iconR * 1.25);
+                    const ay = pt.y - Math.cos(rad) * (iconR * 1.25);
+                    ctx.beginPath();
+                    ctx.moveTo(pt.x, pt.y);
+                    ctx.lineTo(ax, ay);
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 1.4;
+                    ctx.stroke();
+                }
+
+                if (z >= 7.5) {
+                    ctx.fillStyle = '#e6edf3';
+                    ctx.font = '10px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(prov.name, pt.x, pt.y + iconR + 11);
+                }
+            });
+
+            requestAnimationFrame(draw77Overlay);
+        }
+
+        function findNearestProvince(latlng) {
+            const clickPt = map.latLngToContainerPoint(latlng);
+            const hitR = Math.max(12, (map.getZoom() - 3.5) * 3.8);
+            let best = null, bestDist = Infinity;
+            PROVINCES.forEach(p => {
+                const pt = map.latLngToContainerPoint([p.lat, p.lon]);
+                const d = Math.hypot(pt.x - clickPt.x, pt.y - clickPt.y);
+                if (d < hitR && d < bestDist) {
+                    bestDist = d;
+                    best = p;
+                }
+            });
+            return best;
+        }
+
+        map.on('mousemove', (e) => {
+            const prov = findNearestProvince(e.latlng);
+            if (!prov) {
+                hoverTip.style.display = 'none';
+                map.getContainer().style.cursor = '';
+                return;
+            }
+            map.getContainer().style.cursor = 'pointer';
+            const slot = cacheData.byProvince?.[prov.id]?.[selectedHour];
+            hoverTip.style.display = 'block';
+            hoverTip.style.left = (e.originalEvent.clientX + 14) + 'px';
+            hoverTip.style.top = (e.originalEvent.clientY + 14) + 'px';
+            hoverTip.innerHTML = slot
+                ? `<strong>${prov.name}</strong> (${selectedHour}:00)<br>PM 2.5: <b>${slot.pm25} µg/m³</b> · 500h: ${slot.s5} km/h<br><small>คลิกเพื่อเปิด 3D Wormhole เต็มจอ</small>`
+                : `<strong>${prov.name}</strong><br><small>คลิกเพื่อคำนวณ 3D Wormhole สด</small>`;
+        });
+
+        map.on('click', (e) => {
+            const prov = findNearestProvince(e.latlng);
+            if (!prov) return;
+            const url = `../metric-tensor/index.html?lat=${prov.lat}&lon=${prov.lon}&radius=${prov.radiusKm}&province=${encodeURIComponent(prov.name)}&hour=${selectedHour}`;
+            window.open(url, '_blank');
+        });
+
+        document.querySelectorAll('#timePills button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#timePills button').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedHour = Number(btn.dataset.hour);
+            });
+        });
+
+        btnUpdate77.addEventListener('click', updateAll77Provinces);
+        if (cacheData.updatedAt) {
+            statusEl.textContent = `โหลดจาก Cache ล่าสุด (${cacheData.updatedAt}) · 77 จังหวัด`;
+        }
+        requestAnimationFrame(draw77Overlay);
+    </script>
+</body>
+</html>

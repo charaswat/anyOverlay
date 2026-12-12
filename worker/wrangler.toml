@@ -1,0 +1,19 @@
+name = "anyoverlay"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# 1 Cron Trigger เดียว คุมทั้ง 7 เลเยอร์ (ห่างกันรอบละ 2 นาที)
+# UTC 23:00-23:12 = 06:00-06:12 น. เวลาไทย (รอบเช้า)
+# UTC 11:00-11:12 = 18:00-18:12 น. เวลาไทย (รอบเย็น)
+[triggers]
+crons = ["0,2,4,6,8,10,12 11,23 * * *"]
+
+# สร้าง KV Namespace ก่อน deploy ด้วยคำสั่ง:
+# npx wrangler kv namespace create CACHE_KV
+# แล้วนำ id ที่ได้มาแทนที่ YOUR_KV_NAMESPACE_ID ด้านล่าง
+[[kv_namespaces]]
+binding = "CACHE_KV"
+id = "YOUR_KV_NAMESPACE_ID"
+
+# (ไม่บังคับ) ตั้งค่า Secret ป้องกัน /api/admin/trigger ด้วยคำสั่ง:
+# npx wrangler secret put ADMIN_SECRET
