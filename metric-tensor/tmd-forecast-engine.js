@@ -117,7 +117,7 @@
             { maxPct: 50, label: 'ท้องฟ้ามีเมฆบางส่วน' },
             { maxPct: 80, label: 'ท้องฟ้ามีเมฆเป็นส่วนมาก' },
             { maxPct: 90, label: 'ท้องฟ้ามีเมฆมาก' },
-            { maxPct: 100, label: 'ท้องฟ้ามีเมฆเต็มท้องฟ้า' }
+            { maxPct: 100, label: 'มีเมฆมาก' }
         ],
         rainScale: [
             { maxMm: 0.09, label: 'ไม่มีฝน' },
@@ -202,10 +202,26 @@
         if (shearKmh >= 25) shearPhrase = TMD_FORECAST_TABLE.windShear.high;
         else if (shearKmh >= 12) shearPhrase = TMD_FORECAST_TABLE.windShear.moderate;
 
-        // 3) เมฆ & ฝน & อุณหภูมิ จาก Data Bank
+        // 3) เมฆ 3 ระดับ & ฝน/ฝนแช่ & ความชื้นสัมพัทธ์ (RH) & ทัศนวิสัย (Visibility) & อุณหภูมิ (ข้ามหัวข้อที่ไม่มี)
         const cloudLabel = lookupCloudLabel(dataBankEntry?.cloudCover);
+        const cldL = dataBankEntry?.cloudLow;
+        const cldM = dataBankEntry?.cloudMid;
+        const cldH = dataBankEntry?.cloudHigh;
+        const cloudLayers = [];
+        if (Number.isFinite(cldL) && cldL > 0) cloudLayers.push(`เมฆชั้นต่ำ ${Math.round(cldL)}%`);
+        if (Number.isFinite(cldM) && cldM > 0) cloudLayers.push(`เมฆชั้นกลาง ${Math.round(cldM)}%`);
+        if (Number.isFinite(cldH) && cldH > 0) cloudLayers.push(`เมฆชั้นสูง ${Math.round(cldH)}%`);
+        const cloudLayerStr = cloudLayers.length ? `(${cloudLayers.join(', ')})` : '';
+
         const rainMm = dataBankEntry?.rain ?? dataBankEntry?.precipitation ?? 0;
+        const showersMm = dataBankEntry?.showers;
+        const rh2m = dataBankEntry?.rh2m;
+        const visM = dataBankEntry?.vis;
         const rainLabel = lookupRainLabel(rainMm);
+        const isPersistentRain = Number.isFinite(rainMm) && rainMm >= 0.2
+            && (!Number.isFinite(showersMm) || rainMm > showersMm * 1.3)
+            && (!Number.isFinite(rh2m) || rh2m >= 75);
+
         const dirThai = degToThaiWindDir(bot.meanDirDeg);
         const speedLow = Math.max(5, Math.floor(botSpeed / 5) * 5);
         const speedHigh = Math.max(speedLow + 5, Math.ceil((botSpeed + 3) / 5) * 5);
@@ -214,13 +230,63 @@
         const tempStr = Number.isFinite(dataBankEntry?.temp2m)
             ? `อุณหภูมิประมาณ ${dataBankEntry.temp2m.toFixed(1)} °C`
             : '';
-        const rainPart = (rainLabel && rainLabel !== 'ไม่มีฝน')
-            ? `และ${rainLabel} (${rainMm.toFixed(1)} มม./ชม.)`
-            : '';
+        let rainPart = '';
+        if (rainLabel && rainLabel !== 'ไม่มีฝน' && rainMm > 0) {
+            rainPart = isPersistentRain
+                ? `และมีแนวโน้มฝนแช่/ฝนตกต่อเนื่อง (${rainMm.toFixed(1)} มม./ชม.)`
+                : `และ${rainLabel} (${rainMm.toFixed(1)} มม./ชม.)`;
+        }
+
+        let rhPart = '';
+        if (Number.isFinite(rh2m)) {
+            const rhDesc = rh2m >= 85 ? 'อากาศชื้นสูง' : (rh2m >= 60 ? 'ชื้นปานกลาง' : 'อากาศค่อนข้างแห้ง');
+            rhPart = `ความชื้นสัมพัทธ์ ${Math.round(rh2m)}% (${rhDesc})`;
+        }
+
+        let visPart = '';
+        if (Number.isFinite(visM) && visM > 0) {
+            const visKm = (visM / 1000).toFixed(1);
+            const visDesc = visM < 1500 ? 'ทัศนวิสัยเลว' : (visM < 5000 ? 'ทัศนวิสัยปานกลาง' : 'ทัศนวิสัยดี');
+            visPart = `${visDesc} (${visKm} กม.)`;
+        }
+
+        // 4) แปลผลแถบ Thermal Inversion / Isothermal / ฝาชีครอบ (Weak Cap) + ท้องฟ้าปิด + ทัศนวิสัย
+        const bands = Array.isArray(dataBankEntry?.inversionBands) ? dataBankEntry.inversionBands : [];
+        const fmtZ = (z) => z >= 1000 ? `${z.toLocaleString('en-US')}` : `${z}`;
+        const joinRanges = (arr) => arr.map(b => `${fmtZ(b.botZ)}–${fmtZ(b.topZ)} ม.`).join(' และ ');
+        const invBands = bands.filter(b => b.status === 'TRUE_INVERSION');
+        const isoBands = bands.filter(b => b.status === 'ISOTHERMAL');
+        const capBands = bands.filter(b => b.status === 'WEAK_CAP');
+        const hasHeavyCloud = Number.isFinite(dataBankEntry?.cloudCover) && dataBankEntry.cloudCover >= 80;
+        const isClosedSky = invBands.length > 0 || hasHeavyCloud;
+
+        const leadBadges = [];
+        if (invBands.length) {
+            leadBadges.push(`Thermal Inversion ที่ระดับ ${joinRanges(invBands)}`);
+        }
+        if (isClosedSky) {
+            leadBadges.push('ท้องฟ้าปิด');
+        } else if (cloudLabel) {
+            leadBadges.push(cloudLabel);
+        }
+        if (visPart) leadBadges.push(visPart);
+        if (rhPart) leadBadges.push(rhPart);
+
+        const bandPhrases = [];
+        if (isoBands.length) {
+            bandPhrases.push(`เกิดชั้นอุณหภูมิคงที่ (Isothermal) ที่ระดับ ${joinRanges(isoBands)} เนื่องจากอุณหภูมิเปลี่ยนแปลงน้อยมากและลมสงบนิ่ง`);
+        }
+        if (capBands.length) {
+            const layerCnt = capBands.length >= 2 ? ` ${capBands.length} ชั้น` : '';
+            bandPhrases.push(`เกิดลักษณะอากาศคล้ายฝาชีครอบ${layerCnt} ที่ระดับ ${joinRanges(capBands)} เนื่องจากลมใกล้หยุดนิ่งและอุณหภูมิแตกต่างกันน้อยมาก กดการระบายอากาศแนวดิ่ง`);
+        }
+        const bandLine = bandPhrases.join(' ');
+        const cloudDetailLine = [cloudLayerStr, rainPart].filter(Boolean).join(' ').trim();
 
         const sentences = [
-            cloudLabel ? `${cloudLabel} ${rainPart}`.trim() : null,
-            verticalPhrase,
+            leadBadges.length ? leadBadges.join(' · ') : null,
+            cloudDetailLine || null,
+            bandLine || (!invBands.length ? verticalPhrase : null),
             `${shearPhrase} (ค่าเฉือน ${shearKmh.toFixed(1)} กม./ชม.)`,
             `${dirThai} ความเร็ว ${speedLow}–${speedHigh} กม./ชม. (${windClass})${tempStr ? ' · ' + tempStr : ''}`
         ].filter(Boolean);

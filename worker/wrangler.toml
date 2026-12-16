@@ -13,7 +13,12 @@ crons = ["0,2,4,6,8,10,12 11,23 * * *"]
 # แล้วนำ id ที่ได้มาแทนที่ YOUR_KV_NAMESPACE_ID ด้านล่าง
 [[kv_namespaces]]
 binding = "CACHE_KV"
-id = "YOUR_KV_NAMESPACE_ID"
+id = "4249fc102ed641f7b39dac588af59264"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "anyoverlay_db"
+database_id = "67102c3f-539f-4dea-a7c9-7697fe34bef9"
 
 # (ไม่บังคับ) ตั้งค่า Secret ป้องกัน /api/admin/trigger ด้วยคำสั่ง:
 # npx wrangler secret put ADMIN_SECRET

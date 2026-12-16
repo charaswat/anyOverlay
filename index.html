@@ -474,6 +474,32 @@
         .layout-stack .pane-card.tier-2 { z-index: 6 !important; pointer-events: none; }
         .layout-stack .pane-card.tier-3 { z-index: 4 !important; pointer-events: none; }
         .layout-stack .pane-card.tier-4 { z-index: 2 !important; pointer-events: none; }
+        .capping-8g-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+            pointer-events: none;
+            overflow: hidden;
+            display: none;
+        }
+        .layout-stack .capping-8g-overlay.show {
+            display: block;
+        }
+        .cap-quick-btn {
+            background: #21262d;
+            color: #cbd5e1;
+            border: 1px solid #444c56;
+            border-radius: 4px;
+            padding: 1px 6px;
+            font-size: 10px;
+            cursor: pointer;
+        }
+        .cap-quick-btn:hover {
+            background: #30363d;
+            color: #ffffff;
+        }
 
         /* ชั้นแอนิเมชัน 77 จังหวัดบนหน้าสุดสำหรับเลือกซูม (ไม่ขวางการลาก/ซูมบนชั้น 1) */
         .prov-top-overlay {
@@ -684,42 +710,54 @@
                 <button id="opacityBtn" class="btn-ui" title="เปิด/พับแถบปรับความโปร่งใส (Opacity)">🎚️ Opacity ▾</button>
                 <!-- แผงควบคุม Opacity สำหรับโหมด Overlay -->
     <div id="opacityControl" class="opacity-panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:2px 4px; border-bottom:1px solid #30363d; margin-bottom:2px;">
-            <span style="font-size:11px; color:#79c0ff; font-weight:700;">Vertical Wind (6 Gaps)</span>
-            <select id="gapsDataSource" title="แหล่งข้อมูล 6 Gaps (Cloudflare Worker / แคช / Live API)" style="background:#0d1117; color:#79c0ff; border:1px solid #30363d; border-radius:4px; padding:2px 4px; font-size:10.5px;">
-                <option value="cloudflare_kv" selected>Cloudflare Worker (0.30° จริง)</option>
-                <option value="simulated_0125">แคชจำลอง 0.30° (SEA)</option>
-                <option value="live_api">Live API</option>
+        <div class="opacity-row" style="padding:2px 0 4px; border-bottom:1px solid #30363d; margin-bottom:2px;">
+            <label for="gapOpMaster" style="font-size:11.5px; color:#79c0ff; font-weight:700;">Vertical Wind (6G)</label>
+            <select id="gapsDataSource" style="display:none;">
+                <option value="cloudflare_kv" selected>cloudflare_kv</option>
+                <option value="simulated_0125">simulated_0125</option>
+                <option value="live_api">live_api</option>
             </select>
-            <button id="btnFetchGaps" class="btn-sync-now" type="button" style="padding:2px 8px; font-size:11px;" title="ดึงข้อมูลลม 7 ชั้นคำนวณ 6 Gaps">⚡ อัปเดต 6 Gaps</button>
+            <input type="range" id="gapOpMaster" min="0" max="100" value="100" title="ปรับความเข้มรวม 6 Gaps โดยไม่กระทบค่าแต่ละชั้น">
         </div>
-        <div id="gapOpRow1" class="opacity-row"><label for="gapOpSlider1">Gap 1 (900→700): <strong id="gapOpVal1">45%</strong></label><input type="range" id="gapOpSlider1" min="0" max="100" value="45"></div>
-        <div id="gapOpRow2" class="opacity-row"><label for="gapOpSlider2">Gap 2 (700→600): <strong id="gapOpVal2">45%</strong></label><input type="range" id="gapOpSlider2" min="0" max="100" value="45"></div>
-        <div id="gapOpRow3" class="opacity-row"><label for="gapOpSlider3">Gap 3 (600→500): <strong id="gapOpVal3">45%</strong></label><input type="range" id="gapOpSlider3" min="0" max="100" value="45"></div>
-        <div id="gapOpRow4" class="opacity-row"><label for="gapOpSlider4">Gap 4 (500→400): <strong id="gapOpVal4">45%</strong></label><input type="range" id="gapOpSlider4" min="0" max="100" value="45"></div>
-        <div id="gapOpRow5" class="opacity-row"><label for="gapOpSlider5">Gap 5 (400→300): <strong id="gapOpVal5">45%</strong></label><input type="range" id="gapOpSlider5" min="0" max="100" value="45"></div>
-        <div id="gapOpRow6" class="opacity-row"><label for="gapOpSlider6">Gap 6 (300→200): <strong id="gapOpVal6">45%</strong></label><input type="range" id="gapOpSlider6" min="0" max="100" value="45"></div>
+        <div id="gapOpRow1" class="opacity-row"><label for="gapOpSlider1">Gap 1 (900→700)</label><input type="range" id="gapOpSlider1" min="0" max="100" value="45"></div>
+        <div id="gapOpRow2" class="opacity-row"><label for="gapOpSlider2">Gap 2 (700→600)</label><input type="range" id="gapOpSlider2" min="0" max="100" value="45"></div>
+        <div id="gapOpRow3" class="opacity-row"><label for="gapOpSlider3">Gap 3 (600→500)</label><input type="range" id="gapOpSlider3" min="0" max="100" value="45"></div>
+        <div id="gapOpRow4" class="opacity-row"><label for="gapOpSlider4">Gap 4 (500→400)</label><input type="range" id="gapOpSlider4" min="0" max="100" value="45"></div>
+        <div id="gapOpRow5" class="opacity-row"><label for="gapOpSlider5">Gap 5 (400→300)</label><input type="range" id="gapOpSlider5" min="0" max="100" value="45"></div>
+        <div id="gapOpRow6" class="opacity-row"><label for="gapOpSlider6">Gap 6 (300→200)</label><input type="range" id="gapOpSlider6" min="0" max="100" value="45"></div>
+        <div class="opacity-row" style="padding:4px 0 4px; border-top:1px solid #30363d; border-bottom:1px solid #30363d; margin-top:2px;">
+            <label for="wind3OpMaster" style="font-size:11.5px; color:#a5f3fc; font-weight:700;">ชั้นลม 3 ชั้น (Wind)</label>
+            <input type="range" id="wind3OpMaster" min="0" max="100" value="100" title="ปรับความเข้มรวมชั้นลม 3 ชั้น โดยไม่กระทบค่าแต่ละชั้น">
+        </div>
         <div class="opacity-row">
-            <label for="opacitySlider1">ชั้น 1 (<span id="labelLayer1">900 hPa</span>): <strong id="opacityVal1">70%</strong></label>
+            <label for="opacitySlider1">ชั้น 1 (<span id="labelLayer1">900 hPa</span>)</label>
             <input type="range" id="opacitySlider1" min="0" max="100" value="70">
         </div>
         <div class="opacity-row">
-            <label for="opacitySlider2">ชั้น 2 (<span id="labelLayer2">850 hPa</span>): <strong id="opacityVal2">70%</strong></label>
+            <label for="opacitySlider2">ชั้น 2 (<span id="labelLayer2">850 hPa</span>)</label>
             <input type="range" id="opacitySlider2" min="0" max="100" value="70">
         </div>
         <div class="opacity-row">
-            <label for="opacitySlider3">ชั้น 3 (<span id="labelLayer3">500 hPa</span>): <strong id="opacityVal3">70%</strong></label>
+            <label for="opacitySlider3">ชั้น 3 (<span id="labelLayer3">500 hPa</span>)</label>
             <input type="range" id="opacitySlider3" min="0" max="100" value="70">
         </div>
+        <div class="opacity-row" style="padding:4px 0 4px; border-top:1px solid #30363d; border-bottom:1px solid #30363d; margin-top:2px;">
+            <label for="capOpMaster" style="font-size:11.5px; color:#cbd5e1; font-weight:700;">ฝาชี 8 ชั้น (8G Capping)</label>
+            <input type="range" id="capOpMaster" min="0" max="100" value="100" title="ปรับความเข้มรวม 8G โดยไม่กระทบค่าแต่ละชั้น">
+        </div>
+        <div id="capOpRow1" class="opacity-row"><label for="capOpSlider1">Cap 1 (2→80m)</label><input type="range" id="capOpSlider1" min="0" max="100" value="50"></div>
+        <div id="capOpRow2" class="opacity-row"><label for="capOpSlider2">Cap 2 (80→110m)</label><input type="range" id="capOpSlider2" min="0" max="100" value="50"></div>
+        <div id="capOpRow3" class="opacity-row"><label for="capOpSlider3">Cap 3 (110→320m)</label><input type="range" id="capOpSlider3" min="0" max="100" value="50"></div>
+        <div id="capOpRow4" class="opacity-row"><label for="capOpSlider4">Cap 4 (320→500m)</label><input type="range" id="capOpSlider4" min="0" max="100" value="50"></div>
+        <div id="capOpRow5" class="opacity-row"><label for="capOpSlider5">Cap 5 (500→725m)</label><input type="range" id="capOpSlider5" min="0" max="100" value="50"></div>
+        <div id="capOpRow6" class="opacity-row"><label for="capOpSlider6">Cap 6 (725→1,000m)</label><input type="range" id="capOpSlider6" min="0" max="100" value="50"></div>
+        <div id="capOpRow7" class="opacity-row"><label for="capOpSlider7">Cap 7 (1,000→1,200m)</label><input type="range" id="capOpSlider7" min="0" max="100" value="50"></div>
+        <div id="capOpRow8" class="opacity-row"><label for="capOpSlider8">Cap 8 (1,200→1,500m)</label><input type="range" id="capOpSlider8" min="0" max="100" value="50"></div>
         <div id="opacityRow4" class="opacity-row">
-            <label for="opacitySlider4">ชั้น 4 (Basemap): <strong id="opacityVal4">100%</strong></label>
+            <label for="opacitySlider4">ชั้น 4 (Basemap)</label>
             <input type="range" id="opacitySlider4" min="0" max="100" value="100">
         </div>
-        <div class="opacity-footer">
-            <button id="applyLastOffsetPresetBtn" class="btn-sync-now" title="เรียกใช้พรีเซ็ต Offset ที่บันทึกไว้ล่าสุด">⌖ พรีเซ็ต Offset</button>
-            <button id="resetStateBtn" class="btn-reset-state" title="ล้างค่าที่บันทึกไว้กลับค่าเริ่มต้น">↺ รีเซ็ต</button>
-            <button id="closeOverlayBtn" class="btn-close-overlay" title="ปิด Overlay กลับมุมมองปกติ">✕ ปิด Overlay</button>
-        </div>
+
     </div>
             </div>
             <div class="dropdown-container">
@@ -756,6 +794,14 @@
                             <button type="button" class="btn-fine-snap" data-target="offY3" data-delta="-0.5" title="ลดละเอียด -0.5px">−</button>
                             <input type="range" id="offY3" min="-400" max="400" step="0.5" value="0">
                             <button type="button" class="btn-fine-snap" data-target="offY3" data-delta="0.5" title="เพิ่มละเอียด +0.5px">+</button>
+                        </div>
+                    </div>
+                    <div class="offset-slider-row">
+                        <span>8G ฝาชี: <strong id="offY8gVal">0px</strong></span>
+                        <div class="offset-slider-ctrl">
+                            <button type="button" class="btn-fine-snap" data-target="offY8g" data-delta="-0.5" title="ลดละเอียด -0.5px">−</button>
+                            <input type="range" id="offY8g" min="-400" max="400" step="0.5" value="0">
+                            <button type="button" class="btn-fine-snap" data-target="offY8g" data-delta="0.5" title="เพิ่มละเอียด +0.5px">+</button>
                         </div>
                     </div>
                     <div class="offset-slider-row">
@@ -803,6 +849,14 @@
                         </div>
                     </div>
                     <div class="offset-slider-row">
+                        <span>8G ฝาชี: <strong id="offX8gVal">0px</strong></span>
+                        <div class="offset-slider-ctrl">
+                            <button type="button" class="btn-fine-snap" data-target="offX8g" data-delta="-0.5" title="ลดละเอียด -0.5px">−</button>
+                            <input type="range" id="offX8g" min="-400" max="400" step="0.5" value="0">
+                            <button type="button" class="btn-fine-snap" data-target="offX8g" data-delta="0.5" title="เพิ่มละเอียด +0.5px">+</button>
+                        </div>
+                    </div>
+                    <div class="offset-slider-row">
                         <span>Basemap (4): <strong id="offX4Val">0px</strong></span>
                         <div class="offset-slider-ctrl">
                             <button type="button" class="btn-fine-snap" data-target="offX4" data-delta="-0.5" title="ลดละเอียด -0.5px">−</button>
@@ -835,7 +889,7 @@
                 </div>
             </div>
             <div class="dropdown-container">
-                <button id="dropdownBtn" class="btn-ui">Layers Select (6+4+4+4+3) ▾</button>
+                <button id="dropdownBtn" class="btn-ui">Layers Select (4+4+4+6+8+4) ▾</button>
                 <div id="dropdownMenu" class="dropdown-menu">
                     <!-- ชั้น 1 -->
                     <div class="dropdown-tier-header">
@@ -892,6 +946,22 @@
                     <label><input type="checkbox" id="chkGap4"> Gap 4: 500 → 400 hPa</label>
                     <label><input type="checkbox" id="chkGap5"> Gap 5: 400 → 300 hPa</label>
                     <label><input type="checkbox" id="chkGap6"> Gap 6: 300 → 200 hPa</label>
+                    <div class="dropdown-divider"></div>
+                    <div class="dropdown-tier-header" style="margin-bottom:4px;">
+                        <span class="dropdown-group-label">8G ชั้นฝาชี (Capping · ระหว่างชั้น 3–4)</span>
+                        <div style="display:flex; gap:4px;">
+                            <button type="button" id="btnCapAllOn" class="cap-quick-btn">เปิด 8G</button>
+                            <button type="button" id="btnCapAllOff" class="cap-quick-btn">ปิด</button>
+                        </div>
+                    </div>
+                    <label><input type="checkbox" id="chkCap1"> Cap 1: 2 → 80 m (ผิวดิน)</label>
+                    <label><input type="checkbox" id="chkCap2"> Cap 2: 80 → 110 m (1000 hPa)</label>
+                    <label><input type="checkbox" id="chkCap3"> Cap 3: 110 → 320 m (975 hPa)</label>
+                    <label><input type="checkbox" id="chkCap4"> Cap 4: 320 → 500 m (950 hPa)</label>
+                    <label><input type="checkbox" id="chkCap5"> Cap 5: 500 → 725 m (925 hPa)</label>
+                    <label><input type="checkbox" id="chkCap6"> Cap 6: 725 → 1,000 m (900 hPa)</label>
+                    <label><input type="checkbox" id="chkCap7"> Cap 7: 1,000 → 1,200 m (875 hPa)</label>
+                    <label><input type="checkbox" id="chkCap8"> Cap 8: 1,200 → 1,500 m (850 hPa)</label>
                     <div class="dropdown-divider"></div>
                     <div class="dropdown-group-label" style="margin-bottom:4px;">ชั้น 4: Basemap (ล็อคพิกัดเดียวกัน เลือกผสมได้อิสระ)</div>
                     <label style="color:#58a6ff; font-weight:700;"><input type="checkbox" id="chkAutoBasemap"> Auto Basemap (สลับตามระดับซูม)</label>
@@ -967,6 +1037,10 @@
             <div class="pane-body"><iframe data-src="./vv-200h/index.html"></iframe></div>
         </div>
 
+        <!-- ชั้น 8G ฝาชี (Capping / Inversion 8 ชั้น · แทรกระหว่างชั้น 3 กับชั้น 4) -->
+        <canvas id="capping8GapsCanvas" class="capping-8g-overlay"></canvas>
+
+
         <!-- ชั้น 4: Basemap แยกอิสระ (Thailand Admin 1 แทน Google Satellite) -->
         <div id="pane-base" class="pane-card tier-4">
             <div class="pane-header"><span>[ชั้น 4] Basemap (Satellite + Admin 1/2 + Hillshade)</span><button class="btn-overlay-pane">⤢ Overlay</button></div>
@@ -975,14 +1049,20 @@
 
         <!-- ชั้น 6 Gaps: ลมแนวดิ่ง Updraft/Downdraft สีรุ้ง 7 สี (ซิงก์พิกัดตรงกับชั้น 1) -->
         <canvas id="verticalGapsCanvas" class="prov-top-overlay show"></canvas>
-        <div id="rainbowLegend" class="selected-prov-bar show" style="left:auto; right:14px; bottom:14px; flex-direction:column; align-items:stretch; gap:3px; min-width:250px; border-color:#30363d; pointer-events:none;">
-            <div style="display:flex; justify-content:space-between; font-size:10px; color:#c9d1d9;">
-                <span id="wMinLabel">ม่วง: ลงสูงสุด</span>
-                <span style="color:#4ade80;">เขียว: ลมนิ่ง (0)</span>
-                <span id="wMaxLabel">แดง: ขึ้นสูงสุด</span>
+        <div id="rainbowLegend" class="selected-prov-bar show" style="left:auto; right:14px; bottom:14px; flex-direction:column; align-items:stretch; gap:2px; min-width:236px; padding:5px 8px; border-color:#30363d; pointer-events:none;">
+            <div id="legend6gLabels" style="display:flex; justify-content:space-between; font-size:9.5px; color:#c9d1d9; gap:6px;">
+                <span id="wMinLabel">Downdraft</span>
+                <span style="color:#4ade80;">ลมนิ่ง (0)</span>
+                <span id="wMaxLabel">Updraft</span>
             </div>
-            <div style="height:8px; border-radius:4px; background:linear-gradient(90deg, #8b5cf6 0%, #4f46e5 17%, #2563eb 34%, #22c55e 50%, #eab308 67%, #f97316 84%, #ef4444 100%);"></div>
-            <div id="gapStatusLine" style="font-size:9.5px; color:#8b949e; text-align:center;">กด "⚡ อัปเดต 6 Gaps" เพื่อคำนวณ 7 วัน</div>
+            <div style="height:7px; border-radius:3.5px; background:linear-gradient(90deg, #8b5cf6 0%, #4f46e5 17%, #2563eb 34%, #22c55e 50%, #eab308 67%, #f97316 84%, #ef4444 100%);"></div>
+            <div id="legend8gLabels" style="display:flex; justify-content:space-between; font-size:9.5px; color:#e2e8f0; gap:6px;">
+                <span>Inversion</span>
+                <span>Iso</span>
+                <span>Cap</span>
+                <span>Mix</span>
+            </div>
+            <div id="gapStatusLine" style="font-size:9px; color:#8b949e; text-align:center;">6G + 8G Auto-Sync</div>
         </div>
 
     </div>
@@ -1146,21 +1226,25 @@ window.THAILAND_77_PROVINCES = [
         const offY1 = document.getElementById('offY1');
         const offY2 = document.getElementById('offY2');
         const offY3 = document.getElementById('offY3');
+        const offY8g = document.getElementById('offY8g');
         const offY4 = document.getElementById('offY4');
         const offX0 = document.getElementById('offX0');
         const offX1 = document.getElementById('offX1');
         const offX2 = document.getElementById('offX2');
         const offX3 = document.getElementById('offX3');
+        const offX8g = document.getElementById('offX8g');
         const offX4 = document.getElementById('offX4');
         const offY0Val = document.getElementById('offY0Val');
         const offY1Val = document.getElementById('offY1Val');
         const offY2Val = document.getElementById('offY2Val');
         const offY3Val = document.getElementById('offY3Val');
+        const offY8gVal = document.getElementById('offY8gVal');
         const offY4Val = document.getElementById('offY4Val');
         const offX0Val = document.getElementById('offX0Val');
         const offX1Val = document.getElementById('offX1Val');
         const offX2Val = document.getElementById('offX2Val');
         const offX3Val = document.getElementById('offX3Val');
+        const offX8gVal = document.getElementById('offX8gVal');
         const offX4Val = document.getElementById('offX4Val');
         const resetOffsetBtn = document.getElementById('resetOffsetBtn');
 
@@ -1176,6 +1260,14 @@ window.THAILAND_77_PROVINCES = [
         const gapOpSliders = [1,2,3,4,5,6].map(i => document.getElementById(`gapOpSlider${i}`));
         const gapOpVals = [1,2,3,4,5,6].map(i => document.getElementById(`gapOpVal${i}`));
         const gapOpRows = [1,2,3,4,5,6].map(i => document.getElementById(`gapOpRow${i}`));
+        const chkCaps = [1,2,3,4,5,6,7,8].map(i => document.getElementById(`chkCap${i}`));
+        const capOpSliders = [1,2,3,4,5,6,7,8].map(i => document.getElementById(`capOpSlider${i}`));
+        const capOpVals = [1,2,3,4,5,6,7,8].map(i => document.getElementById(`capOpVal${i}`));
+        const capOpRows = [1,2,3,4,5,6,7,8].map(i => document.getElementById(`capOpRow${i}`));
+        const gapOpMaster = document.getElementById('gapOpMaster');
+        const wind3OpMaster = document.getElementById('wind3OpMaster');
+        const capOpMaster = document.getElementById('capOpMaster');
+        const capOpMasterVal = document.getElementById('capOpMasterVal');
         const LAST_OFFSET_KEY = 'eyes_of_cross_domain_last_offset_v1';
         const chkAutoBasemap = document.getElementById('chkAutoBasemap');
         const chkLayer4Sat = document.getElementById('chkLayer4Sat');
@@ -1238,7 +1330,12 @@ window.THAILAND_77_PROVINCES = [
                     layer2: document.querySelector('input[name="layer2"]:checked')?.value || 'pane-l2-850',
                     layer3: document.querySelector('input[name="layer3"]:checked')?.value || 'pane-l3-500',
                     gapsChecked: chkGaps.map(c => Boolean(c?.checked)),
+                    gapOpMaster: gapOpMaster?.value ?? '100',
+                    wind3OpMaster: wind3OpMaster?.value ?? '100',
                     gapsOp: gapOpSliders.map(s => s?.value ?? '45'),
+                    capOpMaster: capOpMaster?.value ?? '100',
+                    capsChecked: chkCaps.map(c => Boolean(c?.checked)),
+                    capsOp: capOpSliders.map(s => s?.value ?? '50'),
                     autoBasemap: Boolean(chkAutoBasemap?.checked),
                     chk4Sat: Boolean(chkLayer4Sat?.checked),
                     chk4Admin1: Boolean(chkLayer4Admin1?.checked),
@@ -1261,11 +1358,13 @@ window.THAILAND_77_PROVINCES = [
                     offY1: offY1.value,
                     offY2: offY2.value,
                     offY3: offY3.value,
+                    offY8g: offY8g?.value ?? '0',
                     offY4: offY4.value,
                     offX0: offX0.value,
                     offX1: offX1.value,
                     offX2: offX2.value,
                     offX3: offX3.value,
+                    offX8g: offX8g?.value ?? '0',
                     offX4: offX4.value
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1276,8 +1375,8 @@ window.THAILAND_77_PROVINCES = [
         function saveLastOffsets() {
             try {
                 localStorage.setItem(LAST_OFFSET_KEY, JSON.stringify({
-                    offY0: offY0.value, offY1: offY1.value, offY2: offY2.value, offY3: offY3.value, offY4: offY4.value,
-                    offX0: offX0.value, offX1: offX1.value, offX2: offX2.value, offX3: offX3.value, offX4: offX4.value
+                    offY0: offY0.value, offY1: offY1.value, offY2: offY2.value, offY3: offY3.value, offY8g: offY8g?.value ?? '0', offY4: offY4.value,
+                    offX0: offX0.value, offX1: offX1.value, offX2: offX2.value, offX3: offX3.value, offX8g: offX8g?.value ?? '0', offX4: offX4.value
                 }));
             } catch (_) {}
         }
@@ -1297,7 +1396,16 @@ window.THAILAND_77_PROVINCES = [
                 setRadioValue('layer1', state.layer1);
                 setRadioValue('layer2', state.layer2);
                 setRadioValue('layer3', state.layer3);
+                if (state.gapOpMaster !== undefined && gapOpMaster) gapOpMaster.value = state.gapOpMaster;
+                if (state.wind3OpMaster !== undefined && wind3OpMaster) wind3OpMaster.value = state.wind3OpMaster;
+                if (state.capOpMaster !== undefined && capOpMaster) capOpMaster.value = state.capOpMaster;
                 if (Array.isArray(state.gapsOp)) gapOpSliders.forEach((sl, i) => { if (sl && state.gapsOp[i] !== undefined) { sl.value = state.gapsOp[i]; if (gapOpVals[i]) gapOpVals[i].textContent = `${sl.value}%`; } });
+                if (Array.isArray(state.capsOp)) capOpSliders.forEach((sl, i) => { if (sl && state.capsOp[i] !== undefined) { sl.value = state.capsOp[i]; if (capOpVals[i]) capOpVals[i].textContent = `${sl.value}%`; } });
+                if (Array.isArray(state.capsChecked)) {
+                    chkCaps.forEach((c, i) => {
+                        if (c && typeof state.capsChecked[i] === 'boolean') c.checked = state.capsChecked[i];
+                    });
+                }
                 if (Array.isArray(state.gapsChecked)) {
                     const anyTrue = state.gapsChecked.some(Boolean);
                     chkGaps.forEach((c, i) => {
@@ -1320,19 +1428,19 @@ window.THAILAND_77_PROVINCES = [
 
                 if (state.opacity1 !== undefined) {
                     slider1.value = state.opacity1;
-                    val1.textContent = state.opacity1 + '%';
+                    if (val1) val1.textContent = state.opacity1 + '%';
                 }
                 if (state.opacity2 !== undefined) {
                     slider2.value = state.opacity2;
-                    val2.textContent = state.opacity2 + '%';
+                    if (val2) val2.textContent = state.opacity2 + '%';
                 }
                 if (state.opacity3 !== undefined) {
                     slider3.value = state.opacity3;
-                    val3.textContent = state.opacity3 + '%';
+                    if (val3) val3.textContent = state.opacity3 + '%';
                 }
                 if (state.opacity4 !== undefined) {
                     slider4.value = state.opacity4;
-                    val4.textContent = state.opacity4 + '%';
+                    if (val4) val4.textContent = state.opacity4 + '%';
                 }
 
                 if (typeof state.isRow === 'boolean') isRow = state.isRow;
@@ -1348,11 +1456,13 @@ window.THAILAND_77_PROVINCES = [
                     [offY1, offY1Val, state.offY1],
                     [offY2, offY2Val, state.offY2],
                     [offY3, offY3Val, state.offY3],
+                    [offY8g, offY8gVal, state.offY8g],
                     [offY4, offY4Val, state.offY4],
                     [offX0, offX0Val, state.offX0],
                     [offX1, offX1Val, state.offX1],
                     [offX2, offX2Val, state.offX2],
                     [offX3, offX3Val, state.offX3],
+                    [offX8g, offX8gVal, state.offX8g],
                     [offX4, offX4Val, state.offX4]
                 ].forEach(([el, lbl, val]) => {
                     if (!el || !lbl) return;
@@ -1367,8 +1477,8 @@ window.THAILAND_77_PROVINCES = [
                 if (rawLastOff) {
                     const lo = JSON.parse(rawLastOff);
                     [
-                        [offY0, offY0Val, lo.offY0], [offY1, offY1Val, lo.offY1], [offY2, offY2Val, lo.offY2], [offY3, offY3Val, lo.offY3], [offY4, offY4Val, lo.offY4],
-                        [offX0, offX0Val, lo.offX0], [offX1, offX1Val, lo.offX1], [offX2, offX2Val, lo.offX2], [offX3, offX3Val, lo.offX3], [offX4, offX4Val, lo.offX4]
+                        [offY0, offY0Val, lo.offY0], [offY1, offY1Val, lo.offY1], [offY2, offY2Val, lo.offY2], [offY3, offY3Val, lo.offY3], [offY8g, offY8gVal, lo.offY8g], [offY4, offY4Val, lo.offY4],
+                        [offX0, offX0Val, lo.offX0], [offX1, offX1Val, lo.offX1], [offX2, offX2Val, lo.offX2], [offX3, offX3Val, lo.offX3], [offX8g, offX8gVal, lo.offX8g], [offX4, offX4Val, lo.offX4]
                     ].forEach(([el, lbl, val]) => {
                         if (!el || !lbl || val === undefined) return;
                         el.value = val;
@@ -1707,6 +1817,11 @@ window.THAILAND_77_PROVINCES = [
             const tr0 = (ox0 !== 0 || oy0 !== 0) ? `translate(${ox0}px, ${oy0}px)` : '';
             const c0 = document.getElementById('verticalGapsCanvas');
             if (c0) c0.style.transform = tr0;
+            const ox8g = Number(offX8g?.value || 0);
+            const oy8g = Number(offY8g?.value || 0);
+            const tr8g = (ox8g !== 0 || oy8g !== 0) ? `translate(${ox8g}px, ${oy8g}px)` : '';
+            const c8g = document.getElementById('capping8GapsCanvas');
+            if (c8g) c8g.style.transform = tr8g;
             if (typeof pushGapsStateToBasemap === 'function') pushGapsStateToBasemap();
         }
 
@@ -1719,9 +1834,10 @@ window.THAILAND_77_PROVINCES = [
                 const p2 = document.getElementById(r2);
                 const p3 = document.getElementById(r3);
                 const p4 = r4 ? document.getElementById(r4) : null;
-                if (p1) p1.style.opacity = Number(slider1.value) / 100;
-                if (p2) p2.style.opacity = Number(slider2.value) / 100;
-                if (p3) p3.style.opacity = Number(slider3.value) / 100;
+                const masterWind3Op = Math.max(0, Math.min(1, Number(wind3OpMaster?.value ?? 100) / 100));
+                if (p1) p1.style.opacity = (Number(slider1.value) / 100) * masterWind3Op;
+                if (p2) p2.style.opacity = (Number(slider2.value) / 100) * masterWind3Op;
+                if (p3) p3.style.opacity = (Number(slider3.value) / 100) * masterWind3Op;
                 if (p4) p4.style.opacity = Number(slider4.value) / 100;
             }
         }
@@ -1813,7 +1929,7 @@ window.THAILAND_77_PROVINCES = [
             else enterOverlay();
         });
 
-        applyLastOffsetPresetBtn.addEventListener('click', () => {
+        applyLastOffsetPresetBtn?.addEventListener('click', () => {
             const list = getSavedOffsetPresets();
             if (!list.length) {
                 alert('ยังไม่มีพรีเซ็ต Offset ที่บันทึกไว้ กรุณาปรับแล้วกดบันทึกในปุ่ม Offset ▾ ด้านบนก่อนครับ');
@@ -1833,7 +1949,7 @@ window.THAILAND_77_PROVINCES = [
             }
         });
 
-        resetStateBtn.addEventListener('click', () => {
+        resetStateBtn?.addEventListener('click', () => {
             try {
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(LAST_OFFSET_KEY);
@@ -1841,7 +1957,7 @@ window.THAILAND_77_PROVINCES = [
             location.reload();
         });
 
-        closeOverlayBtn.addEventListener('click', () => {
+        closeOverlayBtn?.addEventListener('click', () => {
             exitOverlay();
         });
 
@@ -1852,22 +1968,26 @@ window.THAILAND_77_PROVINCES = [
         });
 
         slider1.addEventListener('input', (e) => {
-            val1.textContent = e.target.value + '%';
+            if (val1) val1.textContent = e.target.value + '%';
             applyAllOpacities();
             saveWorkspaceState();
         });
         slider2.addEventListener('input', (e) => {
-            val2.textContent = e.target.value + '%';
+            if (val2) val2.textContent = e.target.value + '%';
             applyAllOpacities();
             saveWorkspaceState();
         });
         slider3.addEventListener('input', (e) => {
-            val3.textContent = e.target.value + '%';
+            if (val3) val3.textContent = e.target.value + '%';
             applyAllOpacities();
             saveWorkspaceState();
         });
         slider4.addEventListener('input', (e) => {
-            val4.textContent = e.target.value + '%';
+            if (val4) val4.textContent = e.target.value + '%';
+            applyAllOpacities();
+            saveWorkspaceState();
+        });
+        wind3OpMaster?.addEventListener('input', () => {
             applyAllOpacities();
             saveWorkspaceState();
         });
@@ -1877,11 +1997,13 @@ window.THAILAND_77_PROVINCES = [
             [offY1, offY1Val],
             [offY2, offY2Val],
             [offY3, offY3Val],
+            [offY8g, offY8gVal],
             [offY4, offY4Val],
             [offX0, offX0Val],
             [offX1, offX1Val],
             [offX2, offX2Val],
             [offX3, offX3Val],
+            [offX8g, offX8gVal],
             [offX4, offX4Val]
         ].forEach(([el, lbl]) => {
             if (!el) return;
@@ -1962,11 +2084,13 @@ window.THAILAND_77_PROVINCES = [
                 [offY1, offY1Val, p.offY1],
                 [offY2, offY2Val, p.offY2],
                 [offY3, offY3Val, p.offY3],
+                [offY8g, offY8gVal, p.offY8g],
                 [offY4, offY4Val, p.offY4],
                 [offX0, offX0Val, p.offX0],
                 [offX1, offX1Val, p.offX1],
                 [offX2, offX2Val, p.offX2],
                 [offX3, offX3Val, p.offX3],
+                [offX8g, offX8gVal, p.offX8g],
                 [offX4, offX4Val, p.offX4]
             ].forEach(([el, lbl, val]) => {
                 const v = Number(val) || 0;
@@ -1987,11 +2111,13 @@ window.THAILAND_77_PROVINCES = [
                 offY1: Number(offY1.value),
                 offY2: Number(offY2.value),
                 offY3: Number(offY3.value),
+                offY8g: Number(offY8g?.value ?? 0),
                 offY4: Number(offY4.value),
                 offX0: Number(offX0.value),
                 offX1: Number(offX1.value),
                 offX2: Number(offX2.value),
                 offX3: Number(offX3.value),
+                offX8g: Number(offX8g?.value ?? 0),
                 offX4: Number(offX4.value)
             };
             const idx = list.findIndex(item => item.name === name);
@@ -2038,11 +2164,13 @@ window.THAILAND_77_PROVINCES = [
                 [offY1, offY1Val],
                 [offY2, offY2Val],
                 [offY3, offY3Val],
+                [offY8g, offY8gVal],
                 [offY4, offY4Val],
                 [offX0, offX0Val],
                 [offX1, offX1Val],
                 [offX2, offX2Val],
                 [offX3, offX3Val],
+                [offX8g, offX8gVal],
                 [offX4, offX4Val]
             ].forEach(([el, lbl]) => {
                 el.value = 0;
@@ -2182,7 +2310,14 @@ window.THAILAND_77_PROVINCES = [
                         fetchAndCompute6Gaps();
                     }
                 }
+                saveWorkspaceState();
             });
+        });
+
+        gapOpMaster?.addEventListener('input', () => {
+            updateGapsVisibility();
+            drawVerticalGapsCanvas();
+            saveWorkspaceState();
         });
 
         gapOpSliders.forEach((sl, i) => {
@@ -2302,22 +2437,20 @@ window.THAILAND_77_PROVINCES = [
         let lastGapsZoomAllowed = null;
         function updateGapsZoomAvailability(zoom) {
             const zoomAllowed = isGapsZoomAllowed(zoom);
-            const enteredAllowed = (lastGapsZoomAllowed === false && zoomAllowed) ||
-                (lastGapsZoomAllowed === null && zoomAllowed && !chkGaps.some(c => Boolean(c?.checked)));
-            let changed = false;
             chkGaps.forEach((c) => {
-                if (!c) return;
-                c.disabled = !zoomAllowed;
-                if (!zoomAllowed && c.checked) {
-                    c.checked = false;
-                    changed = true;
-                } else if (enteredAllowed && !c.checked) {
-                    c.checked = true;
-                    changed = true;
-                }
+                if (c) c.disabled = false;
             });
             lastGapsZoomAllowed = zoomAllowed;
-            if (changed) saveWorkspaceState();
+        }
+
+        function syncCombinedLegendVisibility() {
+            const gapsVisible = isStack && chkGaps.some(c => Boolean(c?.checked)) && isGapsZoomAllowed(currentSyncedView?.zoom);
+            const capsVisible = isStack && chkCaps.some(c => Boolean(c?.checked));
+            const l6 = document.getElementById('legend6gLabels');
+            const l8 = document.getElementById('legend8gLabels');
+            if (l6) l6.style.display = gapsVisible ? 'flex' : 'none';
+            if (l8) l8.style.display = capsVisible ? 'flex' : 'none';
+            if (rainbowLegend) rainbowLegend.classList.toggle('show', gapsVisible || capsVisible);
         }
 
         function updateGapsVisibility() {
@@ -2325,7 +2458,7 @@ window.THAILAND_77_PROVINCES = [
             const zoomAllowed = isGapsZoomAllowed(currentSyncedView?.zoom);
             const visible = isStack && anyChecked && zoomAllowed;
             if (verticalGapsCanvas) verticalGapsCanvas.classList.toggle('show', visible);
-            if (rainbowLegend) rainbowLegend.classList.toggle('show', visible);
+            syncCombinedLegendVisibility();
             gapOpRows.forEach((row) => {
                 if (row) row.classList.remove('hidden');
             });
@@ -2461,8 +2594,21 @@ window.THAILAND_77_PROVINCES = [
             return curZIdx <= 1 ? bestGlobal : null;
         }
 
+        function getCurrentWindRoundKey() {
+            const bkkMs = Date.now() + 7 * 3600 * 1000;
+            const d = new Date(bkkMs);
+            const h = d.getUTCHours();
+            if (h >= 18) return d.toISOString().slice(0, 10) + '_18';
+            if (h >= 6) return d.toISOString().slice(0, 10) + '_06';
+            const prev = new Date(bkkMs - 24 * 3600 * 1000);
+            return prev.toISOString().slice(0, 10) + '_18';
+        }
+
         function isGapsCacheExpired() {
             if (!gapsGridData?.cells?.length) return true;
+            if (gapsGridData.windRoundKey !== getCurrentWindRoundKey()) return true;
+            const latestWorkerTs = window.ECD_MASTER_CACHE?.SURFACE_DATABANK?.updatedAt || window.ECD_MASTER_CACHE?.LAYER_SLOTS?.[900]?.payload?.updatedAt || null;
+            if (latestWorkerTs && gapsGridData.workerUpdatedAt && latestWorkerTs !== gapsGridData.workerUpdatedAt) return true;
             return (Date.now() - (gapsGridData.fetchedAt || 0)) >= GAPS_CACHE_TTL_MS;
         }
 
@@ -2667,12 +2813,11 @@ window.THAILAND_77_PROVINCES = [
 
         async function fetchAndCompute6Gaps(daysArg = 1, isBgUpgrade = false) {
             const daysToFetch = (typeof daysArg === 'number' && Number.isFinite(daysArg) && daysArg >= 1) ? daysArg : 1;
-            if (!btnFetchGaps || isFetchingGaps) return;
+            if (isFetchingGaps) return;
             const myFetchSeq = ++gapsFetchSeq;
             isFetchingGaps = true;
             if (!isBgUpgrade) {
-                btnFetchGaps.disabled = true;
-                btnFetchGaps.textContent = '⏳ กำลังคำนวณ...';
+                if (btnFetchGaps) { btnFetchGaps.disabled = true; btnFetchGaps.textContent = '⏳ กำลังคำนวณ...'; }
             }
             const windyBefore = getActiveWindyState();
 
@@ -2830,6 +2975,11 @@ window.THAILAND_77_PROVINCES = [
                 try { localStorage.setItem(GAPS_CACHE_KEY, JSON.stringify(gapsGridData)); } catch (_) {}
                 lastGapsRenderMs = Date.now();
                 drawVerticalGapsCanvas();
+                if (!isBgUpgrade && typeof fetchAndCompute8CappingGaps === 'function' && !isFetchingCaps && isCapsCacheExpired()) {
+                    setTimeout(() => {
+                        if (!isFetchingCaps) fetchAndCompute8CappingGaps(1, !chkCaps.some(c => Boolean(c?.checked)));
+                    }, 400);
+                }
                 if (daysToFetch === 1) {
                     setTimeout(() => {
                         if (!isFetchingGaps && isStack && chkGaps.some(c => Boolean(c?.checked))) {
@@ -2848,8 +2998,7 @@ window.THAILAND_77_PROVINCES = [
                 }
             } finally {
                 isFetchingGaps = false;
-                btnFetchGaps.disabled = false;
-                btnFetchGaps.textContent = '⚡ อัปเดต 6 Gaps';
+                if (btnFetchGaps) { btnFetchGaps.disabled = false; btnFetchGaps.textContent = '⚡ อัปเดต 6 Gaps'; }
             }
         }
 
@@ -2984,8 +3133,8 @@ window.THAILAND_77_PROVINCES = [
 
             const maxAbsW = Math.max(0.02, gapsGridData.maxAbsW || 0.1);
             const maxAbsKmh = maxAbsW * 3.6;
-            if (wMinLabel) wMinLabel.textContent = `ม่วง: -${maxAbsKmh.toFixed(2)} กม./ชม.`;
-            if (wMaxLabel) wMaxLabel.textContent = `แดง: +${maxAbsKmh.toFixed(2)} กม./ชม.`;
+            if (wMinLabel) wMinLabel.textContent = `Downdraft -${maxAbsKmh.toFixed(2)}`;
+            if (wMaxLabel) wMaxLabel.textContent = `Updraft +${maxAbsKmh.toFixed(2)}`;
             if (gapStatusLine) gapStatusLine.textContent = `GFS ${gapsGridData.timeLabel} · สเปกตรัมสมมาตร ±${maxAbsKmh.toFixed(2)} กม./ชม.`;
 
             const proj = getExactBaseOrTier1Projection();
@@ -3038,12 +3187,14 @@ window.THAILAND_77_PROVINCES = [
             const tyMin = Math.max(0, Math.min(n - 1, latToTy(nLat)));
             const tyMax = Math.max(0, Math.min(n - 1, latToTy(sLat)));
 
+            const masterGapOp = Math.max(0, Math.min(1, Number(gapOpMaster?.value ?? 100) / 100));
+            if (masterGapOp <= 0.005) return;
             ctx.imageSmoothingEnabled = true;
             for (let g = 0; g < 6; g++) {
                 if (!chkGaps[g]?.checked) continue;
                 const op = (Number(gapOpSliders[g]?.value ?? 45)) / 100;
                 if (op <= 0.01) continue;
-                ctx.globalAlpha = Math.min(0.62, op * 0.52);
+                ctx.globalAlpha = Math.min(0.62, op * 0.52) * masterGapOp;
                 const baseKey = `${gridDataSig}|g${g}|${zTile}`;
                 for (let ty = tyMin; ty <= tyMax; ty++) {
                     const tileNorth = tileYToLat(ty, n);
@@ -3237,7 +3388,648 @@ window.THAILAND_77_PROVINCES = [
             });
         })();
 
-        btnFetchGaps?.addEventListener('click', fetchAndCompute6Gaps);
+
+        // =========================================================
+        // 8G Capping / Inversion Engine (8 ชั้นฝาชี · แทรกระหว่างชั้น 3-4)
+        // 4 ระดับ: Inversion (100%), Isothermal (80%), Weak Cap (60%), Mixing (40%)
+        // โทนสีฟ้าเดียวกันหมดทุกชั้น (4 ระดับ ลดหลั่น 20%)
+        // =========================================================
+        const capping8GapsCanvas = document.getElementById('capping8GapsCanvas');
+        const cappingLegend = document.getElementById('cappingLegend');
+        const capStatusLine = document.getElementById('capStatusLine');
+        const btnFetchCaps = document.getElementById('btnFetchCaps');
+        const btnCapAllOn = document.getElementById('btnCapAllOn');
+        const btnCapAllOff = document.getElementById('btnCapAllOff');
+
+        const CAPPING_CACHE_KEY = 'ecd_8caps_daily_v1';
+        const CAPPING_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // อัปเดตแคชรายวัน (ทุก 6 ชม. หรือข้ามวันใหม่)
+        let cappingGridData = null;
+        let isFetchingCaps = false;
+        let capsFetchSeq = 0;
+        const cappingTileCache = new Map();
+        const MAX_CAPPING_TILE_CACHE = 960;
+
+        function getTodayBkkStr() {
+            return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+        }
+        function packCapWeightsRow(wArr) {
+            let s = '';
+            for (let g = 0; g < 8; g++) {
+                const w = wArr?.[g] ?? 0.4;
+                s += (w >= 0.95 ? '3' : (w >= 0.75 ? '2' : (w >= 0.55 ? '1' : '0')));
+            }
+            return s;
+        }
+        function unpackCapWeightsRow(str) {
+            const map = [0.40, 0.60, 0.80, 1.00];
+            const out = new Array(8);
+            for (let g = 0; g < 8; g++) out[g] = map[Number(str?.[g] ?? 0)] ?? 0.40;
+            return out;
+        }
+        function isCapsCacheExpired() {
+            if (!cappingGridData?.cells?.length) return true;
+            if (cappingGridData.windRoundKey !== getCurrentWindRoundKey()) return true;
+            const latestWorkerTs = __cfAll8GCache?.surface?.updatedAt || window.ECD_MASTER_CACHE?.SURFACE_DATABANK?.updatedAt || null;
+            if (latestWorkerTs && cappingGridData.workerUpdatedAt && latestWorkerTs !== cappingGridData.workerUpdatedAt) return true;
+            return (Date.now() - (cappingGridData.fetchedAt || 0)) >= CAPPING_CACHE_TTL_MS;
+        }
+
+        try {
+            const rawCaps = localStorage.getItem(CAPPING_CACHE_KEY);
+            if (rawCaps) {
+                const parsed = JSON.parse(rawCaps);
+                if (parsed?.cells?.length) {
+                    parsed.cells.forEach(c => {
+                        if (Array.isArray(c.p)) {
+                            c.capWByTime = c.p.map(unpackCapWeightsRow);
+                            c.capW = c.capWByTime[parsed.activeTimeIdx ?? 0] || c.capWByTime[0];
+                            delete c.p;
+                        }
+                    });
+                    cappingGridData = parsed;
+                }
+            }
+        } catch (_) {}
+
+        function updateCappingVisibility() {
+            const anyChecked = chkCaps.some(c => Boolean(c?.checked));
+            const visible = isStack && anyChecked;
+            if (capping8GapsCanvas) capping8GapsCanvas.classList.toggle('show', visible);
+            syncCombinedLegendVisibility();
+            capOpRows.forEach(row => { if (row) row.classList.remove('hidden'); });
+        }
+
+        function classifyCappingTierWeight(botL, topL, ws10ms) {
+            const dz = Math.max(10, topL.z - botL.z);
+            const dzKm = dz / 1000;
+            const dT = topL.t - botL.t;
+            const lapse = -dT / dzKm; // °C/km (<=0 = Inversion, 0..3.8 = Isothermal, 3.8..6.5 = Weak Cap, >6.5 = Mixing)
+
+            const thetaBot = (botL.t + 273.15) + 0.0098 * botL.z;
+            const thetaTop = (topL.t + 273.15) + 0.0098 * topL.z;
+            const thetaBar = 0.5 * (thetaTop + thetaBot);
+            const dTheta = thetaTop - thetaBot;
+            const uStar = (0.4 * Math.max(0.3, ws10ms)) / Math.log(10 / 0.1);
+            const dU2 = (topL.u - botL.u) ** 2 + (topL.v - botL.v) ** 2 + uStar * uStar + 0.02;
+            const brnRaw = (9.80665 / Math.max(200, thetaBar)) * (dTheta * dz) / dU2;
+
+            // 4 ระดับ: Inversion (1.00) -> Isothermal (0.80, -20%) -> Weak Cap (0.60, -20%) -> Mixing (0.40, -20%)
+            if (lapse <= 0.0 || (brnRaw >= 1.0 && lapse <= 1.2)) return 1.00;
+            if (lapse <= 3.8 || brnRaw >= 0.50) return 0.80;
+            if (lapse <= 6.5 || brnRaw >= 0.25) return 0.60;
+            return 0.40;
+        }
+
+        chkCaps.forEach((chk, idx) => {
+            chk?.addEventListener('change', () => {
+                if (chk.checked && Number(capOpSliders[idx]?.value ?? 0) === 0 && capOpSliders[idx]) {
+                    capOpSliders[idx].value = 50;
+                }
+                updateCappingVisibility();
+                if (isStack && chkCaps.some(c => Boolean(c?.checked)) && !cappingGridData && !isFetchingCaps) {
+                    fetchAndCompute8CappingGaps(1, false);
+                } else {
+                    drawCapping8GapsCanvas();
+                }
+                saveWorkspaceState();
+            });
+        });
+
+        capOpSliders.forEach((sl, i) => {
+            sl?.addEventListener('input', () => {
+                const v = Number(sl.value);
+                if (chkCaps[i]) chkCaps[i].checked = v > 0;
+                updateCappingVisibility();
+                if (isStack && chkCaps.some(c => Boolean(c?.checked)) && !cappingGridData && !isFetchingCaps) {
+                    fetchAndCompute8CappingGaps(1, false);
+                } else {
+                    drawCapping8GapsCanvas();
+                }
+                saveWorkspaceState();
+            });
+        });
+
+        capOpMaster?.addEventListener('input', () => {
+            const v = Number(capOpMaster.value);
+            updateCappingVisibility();
+            if (isStack && v > 0 && !cappingGridData && !isFetchingCaps) {
+                fetchAndCompute8CappingGaps(1, false);
+            } else {
+                drawCapping8GapsCanvas();
+            }
+            saveWorkspaceState();
+        });
+
+        btnCapAllOn?.addEventListener('click', () => {
+            chkCaps.forEach((c, i) => {
+                if (c) c.checked = true;
+                if (capOpSliders[i] && Number(capOpSliders[i].value) === 0) {
+                    capOpSliders[i].value = 50;
+                }
+            });
+            updateCappingVisibility();
+            if (!cappingGridData && !isFetchingCaps) fetchAndCompute8CappingGaps(1, false);
+            else drawCapping8GapsCanvas();
+            saveWorkspaceState();
+        });
+
+        btnCapAllOff?.addEventListener('click', () => {
+            chkCaps.forEach(c => { if (c) c.checked = false; });
+            updateCappingVisibility();
+            drawCapping8GapsCanvas();
+            saveWorkspaceState();
+        });
+
+        let __cfAll8GCache = null;
+        let __cfAll8GCacheMs = 0;
+        async function getFullWorkerDataFor8G() {
+            const TTL = 10 * 60 * 1000;
+            if (__cfAll8GCache && (Date.now() - __cfAll8GCacheMs) < TTL) return __cfAll8GCache;
+            const base = window.ECD_MASTER_CACHE?.DEFAULT_WORKER_URL || 'https://anyoverlay.charaswat.workers.dev';
+            const resp = await fetch(`${base}/api/cache/all`);
+            if (!resp.ok) throw new Error(`Worker HTTP ${resp.status}`);
+            const json = await resp.json();
+            __cfAll8GCache = json;
+            __cfAll8GCacheMs = Date.now();
+            return json;
+        }
+
+        function findNearestPtInArr(arr, lat, lon) {
+            if (!Array.isArray(arr) || !arr.length) return null;
+            let best = arr[0], bestD2 = Infinity;
+            for (let i = 0; i < arr.length; i++) {
+                const p = arr[i];
+                const d2 = (p.lat - lat) ** 2 + (p.lon - lon) ** 2;
+                if (d2 < bestD2) { bestD2 = d2; best = p; }
+            }
+            return best;
+        }
+
+        function buildCapProfileFromWorkerOrCache(lat, lon, hIdx, workerJson) {
+            const toUV = (spdMs, dirDeg) => {
+                const rad = (dirDeg * Math.PI) / 180;
+                return { u: -spdMs * Math.sin(rad), v: -spdMs * Math.cos(rad) };
+            };
+            const layers = workerJson?.layers || null;
+            const surfArr = workerJson?.surface?.data || window.ECD_MASTER_CACHE?.SURFACE_DATABANK?.data || null;
+            const rawSurf = findNearestPtInArr(surfArr, lat, lon);
+
+            const sampleLvl = (lvl, defT, defZ) => {
+                const wLayer = layers?.[String(lvl)]?.data;
+                if (Array.isArray(wLayer) && wLayer.length) {
+                    const pt = findNearestPtInArr(wLayer, lat, lon);
+                    const idx = Math.max(0, Math.min((pt?.t?.length || 1) - 1, hIdx));
+                    return {
+                        temp: pt?.t?.[idx] ?? defT,
+                        speed: ((pt?.ws?.[idx] ?? 12) / 3.6),
+                        dir: pt?.wd?.[idx] ?? 95,
+                        z: pt?.z?.[idx] ?? defZ
+                    };
+                }
+                const mc = window.ECD_MASTER_CACHE;
+                const slotPayload = mc?.LAYER_SLOTS?.[lvl]?.payload;
+                if (slotPayload && typeof slotPayload.sample === 'function') {
+                    return slotPayload.sample(lat, lon, hIdx);
+                }
+                return null;
+            };
+
+            const f1000 = sampleLvl(1000, 27.0, 110) || { temp: 27.0, speed: 3.0, dir: 90, z: 110 };
+            const f950 = sampleLvl(950, f1000.temp - 2.6, 500) || { temp: f1000.temp - 2.6, speed: f1000.speed * 1.2, dir: f1000.dir, z: 500 };
+            const f925 = sampleLvl(925, f950.temp - 1.5, 725) || { temp: f950.temp - 1.5, speed: f950.speed * 1.15, dir: f950.dir, z: 725 };
+            const f900 = sampleLvl(900, f925.temp - 1.8, 1000) || { temp: f925.temp - 1.8, speed: f925.speed * 1.1, dir: f925.dir, z: 1000 };
+            const f850 = sampleLvl(850, f900.temp - 3.2, 1500) || { temp: f900.temp - 3.2, speed: f900.speed * 1.15, dir: f900.dir, z: 1500 };
+
+            const sIdx = Math.max(0, Math.min((rawSurf?.t2m?.length || 1) - 1, hIdx));
+            const t2m = rawSurf?.t2m?.[sIdx] ?? (f1000.temp + 0.7);
+            const ws10ms = (rawSurf?.ws10?.[sIdx] != null) ? (rawSurf.ws10[sIdx] / 3.6) : (f1000.speed * 0.65);
+            const wd10 = rawSurf?.wd10?.[sIdx] ?? f1000.dir;
+            const t80 = rawSurf?.t80?.[sIdx] ?? (0.3 * t2m + 0.7 * f1000.temp);
+            const ws80ms = (rawSurf?.ws80?.[sIdx] != null) ? (rawSurf.ws80[sIdx] / 3.6) : (f1000.speed * 0.9);
+            const wd80 = rawSurf?.wd80?.[sIdx] ?? f1000.dir;
+
+            const t975 = rawSurf?.t975?.[sIdx] ?? (0.5 * f1000.temp + 0.5 * f950.temp);
+            const ws975ms = (rawSurf?.ws975?.[sIdx] != null) ? (rawSurf.ws975[sIdx] / 3.6) : (0.5 * f1000.speed + 0.5 * f950.speed);
+            const wd975 = rawSurf?.wd975?.[sIdx] ?? f1000.dir;
+
+            const t875 = rawSurf?.t875?.[sIdx] ?? (0.5 * f900.temp + 0.5 * f850.temp);
+            const ws875ms = (rawSurf?.ws875?.[sIdx] != null) ? (rawSurf.ws875[sIdx] / 3.6) : (0.5 * f900.speed + 0.5 * f850.speed);
+            const wd875 = rawSurf?.wd875?.[sIdx] ?? f900.dir;
+
+            const lvls = [
+                { z: 2, t: t2m, ...toUV(ws10ms, wd10) },
+                { z: 80, t: t80, ...toUV(ws80ms, wd80) },
+                { z: f1000.z || 110, t: f1000.temp, ...toUV(f1000.speed, f1000.dir) },
+                { z: 320, t: t975, ...toUV(ws975ms, wd975) },
+                { z: f950.z || 500, t: f950.temp, ...toUV(f950.speed, f950.dir) },
+                { z: f925.z || 725, t: f925.temp, ...toUV(f925.speed, f925.dir) },
+                { z: f900.z || 1000, t: f900.temp, ...toUV(f900.speed, f900.dir) },
+                { z: 1200, t: t875, ...toUV(ws875ms, wd875) },
+                { z: f850.z || 1500, t: f850.temp, ...toUV(f850.speed, f850.dir) }
+            ];
+            return { lvls, ws10ms };
+        }
+
+        function buildFullThailand030Grid() {
+            const latMin = 5.8, latMax = 20.5, lonMin = 97.4, lonMax = 105.5;
+            const dLat = 0.30, dLon = 0.30;
+            const rows = Math.round((latMax - latMin) / dLat) + 1; // 50
+            const cols = Math.round((lonMax - lonMin) / dLon) + 1; // 28
+            const lats = Array.from({ length: rows }, (_, r) => Number((latMin + r * dLat).toFixed(2)));
+            const lons = Array.from({ length: cols }, (_, c) => Number((lonMin + c * dLon).toFixed(2)));
+            const pts = [];
+            lats.forEach((lat, r) => lons.forEach((lon, c) => pts.push({ r, c, lat, lon, apiLon: lon })));
+            return { isGlobal: false, latMin, latMax: lats[rows - 1], lonMin, lonMax: lons[cols - 1], dLat, dLon, rows, cols, lats, lons, pts };
+        }
+
+        async function fetchAndCompute8CappingGaps(daysArg = 1, isBgUpgrade = false) {
+            const daysToFetch = (typeof daysArg === 'number' && Number.isFinite(daysArg) && daysArg >= 1) ? daysArg : 1;
+            if (isFetchingCaps) return;
+            const mySeq = ++capsFetchSeq;
+            isFetchingCaps = true;
+            if (btnFetchCaps && !isBgUpgrade) {
+                btnFetchCaps.disabled = true;
+                btnFetchCaps.textContent = '⏳ กำลังคำนวณ...';
+            }
+            const windyBefore = getActiveWindyState();
+            try {
+                const vp = getActiveViewportBoundsCenter() || { center: { lat: 13.0, lng: 101.0 }, zoom: 6, bounds: null };
+                const gapsSrc = document.getElementById('gapsDataSource')?.value || 'cloudflare_kv';
+
+                let grid;
+                let times = [];
+                let workerJson = null;
+                let allLiveItems = null;
+
+                if ((gapsSrc === 'cloudflare_kv' || gapsSrc === 'simulated_0125') && window.ECD_MASTER_CACHE) {
+                    grid = buildFullThailand030Grid();
+                    if (gapsSrc === 'cloudflare_kv') {
+                        if (capStatusLine && !isBgUpgrade) capStatusLine.textContent = `กำลังซิงก์ Cloudflare Worker 8G ทั่วประเทศ (${grid.rows}×${grid.cols})...`;
+                        try {
+                            workerJson = await getFullWorkerDataFor8G();
+                            await window.ECD_MASTER_CACHE.ensureCloudflareSynced();
+                        } catch (e) {
+                            console.warn('[8G Worker fallback]', e);
+                        }
+                    }
+                    flashCacheLed('read');
+                    times = workerJson?.surface?.times || workerJson?.layers?.['900']?.times || window.ECD_MASTER_CACHE.sliceFor6Gaps([grid.pts[0]], [900], daysToFetch)[0]?.hourly?.time || [];
+                } else {
+                    const box = getViewportBox(vp);
+                    const rows = 10, cols = 14;
+                    const latMin = Math.max(-75.0, box.s), latMax = Math.min(75.0, box.n);
+                    const lonMin = box.w, lonMax = box.e;
+                    const dLat = (latMax - latMin) / (rows - 1);
+                    const dLon = (lonMax - lonMin) / (cols - 1);
+                    const lats = Array.from({ length: rows }, (_, r) => Number((latMin + r * dLat).toFixed(4)));
+                    const lons = Array.from({ length: cols }, (_, c) => Number((lonMin + c * dLon).toFixed(4)));
+                    const pts = [];
+                    lats.forEach((lat, r) => lons.forEach((lon, c) => pts.push({ r, c, lat, lon, apiLon: Number(wrapLon180(lon).toFixed(4)) })));
+                    grid = { isGlobal: false, latMin, latMax, lonMin, lonMax, dLat, dLon, rows, cols, lats, lons, pts };
+
+                    const capVars = [
+                        'temperature_2m', 'temperature_80m',
+                        'wind_speed_10m', 'wind_direction_10m',
+                        'wind_speed_80m', 'wind_direction_80m',
+                        'temperature_1000hPa', 'wind_speed_1000hPa', 'wind_direction_1000hPa',
+                        'temperature_975hPa', 'wind_speed_975hPa', 'wind_direction_975hPa',
+                        'temperature_950hPa', 'wind_speed_950hPa', 'wind_direction_950hPa',
+                        'temperature_925hPa', 'wind_speed_925hPa', 'wind_direction_925hPa',
+                        'temperature_900hPa', 'wind_speed_900hPa', 'wind_direction_900hPa',
+                        'temperature_875hPa', 'wind_speed_875hPa', 'wind_direction_875hPa',
+                        'temperature_850hPa', 'wind_speed_850hPa', 'wind_direction_850hPa'
+                    ].join(',');
+                    allLiveItems = [];
+                    const chunkSize = 40;
+                    const retryDelays = [2500, 5000];
+                    for (let ci = 0; ci < grid.pts.length; ci += chunkSize) {
+                        if (capStatusLine && !isBgUpgrade) capStatusLine.textContent = `กำลังดึง Live API 8G (${Math.min(grid.pts.length, ci + chunkSize)}/${grid.pts.length} จุด)...`;
+                        const chunk = grid.pts.slice(ci, ci + chunkSize);
+                        const url = `https://api.open-meteo.com/v1/forecast?latitude=${chunk.map(p => p.lat).join(',')}&longitude=${chunk.map(p => p.apiLon).join(',')}&hourly=${capVars}&models=gfs_seamless&wind_speed_unit=ms&forecast_days=${daysToFetch}&timezone=Asia%2FBangkok`;
+                        flashCacheLed('write');
+                        let res = await fetch(url);
+                        for (let rTry = 0; res.status === 429 && rTry < retryDelays.length; rTry++) {
+                            await new Promise(r => setTimeout(r, retryDelays[rTry]));
+                            res = await fetch(url);
+                        }
+                        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                        const json = await res.json();
+                        allLiveItems.push(...(Array.isArray(json) ? json : [json]));
+                        if (ci + chunkSize < grid.pts.length) await new Promise(r => setTimeout(r, 1200));
+                    }
+                    times = allLiveItems[0]?.hourly?.time || [];
+                }
+
+                const timesMs = times.map(t => new Date(t).getTime());
+                const prevTargetMs = windyBefore.ts ?? (cappingGridData?.timesMs?.[cappingGridData?.activeTimeIdx ?? 0]) ?? Date.now();
+                const activeTimeIdx = findClosestTimeIndex(timesMs, prevTargetMs);
+                const numTimes = Math.max(1, times.length);
+
+                const cells = Array.from({ length: grid.rows * grid.cols }, (_, idxCell) => {
+                    const r = Math.floor(idxCell / grid.cols);
+                    const c = idxCell % grid.cols;
+                    return {
+                        lat: grid.lats[r],
+                        lon: grid.lons[c],
+                        capW: [0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4, 0.4],
+                        capWByTime: Array(numTimes)
+                    };
+                });
+
+                const toUV = (spdMs, dirDeg) => {
+                    const rad = (dirDeg * Math.PI) / 180;
+                    return { u: -spdMs * Math.sin(rad), v: -spdMs * Math.cos(rad) };
+                };
+
+                for (let t = 0; t < numTimes; t++) {
+                    for (let i = 0; i < grid.pts.length; i++) {
+                        const pt = grid.pts[i];
+                        let prof;
+                        if (allLiveItems) {
+                            const h = allLiveItems[i]?.hourly || {};
+                            const ws10ms = h.wind_speed_10m?.[t] ?? 2;
+                            const lvls = [
+                                { z: 2, t: h.temperature_2m?.[t] ?? 28, ...toUV(ws10ms, h.wind_direction_10m?.[t] ?? 90) },
+                                { z: 80, t: h.temperature_80m?.[t] ?? 27.5, ...toUV(h.wind_speed_80m?.[t] ?? 3, h.wind_direction_80m?.[t] ?? 90) },
+                                { z: 110, t: h.temperature_1000hPa?.[t] ?? 27, ...toUV(h.wind_speed_1000hPa?.[t] ?? 3.5, h.wind_direction_1000hPa?.[t] ?? 90) },
+                                { z: 320, t: h.temperature_975hPa?.[t] ?? 25.5, ...toUV(h.wind_speed_975hPa?.[t] ?? 4, h.wind_direction_975hPa?.[t] ?? 95) },
+                                { z: 500, t: h.temperature_950hPa?.[t] ?? 24, ...toUV(h.wind_speed_950hPa?.[t] ?? 4.5, h.wind_direction_950hPa?.[t] ?? 95) },
+                                { z: 725, t: h.temperature_925hPa?.[t] ?? 22, ...toUV(h.wind_speed_925hPa?.[t] ?? 5, h.wind_direction_925hPa?.[t] ?? 100) },
+                                { z: 1000, t: h.temperature_900hPa?.[t] ?? 20, ...toUV(h.wind_speed_900hPa?.[t] ?? 5.5, h.wind_direction_900hPa?.[t] ?? 105) },
+                                { z: 1200, t: h.temperature_875hPa?.[t] ?? 18, ...toUV(h.wind_speed_875hPa?.[t] ?? 6, h.wind_direction_875hPa?.[t] ?? 108) },
+                                { z: 1500, t: h.temperature_850hPa?.[t] ?? 16, ...toUV(h.wind_speed_850hPa?.[t] ?? 6.5, h.wind_direction_850hPa?.[t] ?? 110) }
+                            ];
+                            prof = { lvls, ws10ms };
+                        } else {
+                            prof = buildCapProfileFromWorkerOrCache(pt.lat, pt.lon, t, workerJson);
+                        }
+                        const weights = [];
+                        for (let g = 0; g < 8; g++) {
+                            weights.push(classifyCappingTierWeight(prof.lvls[g], prof.lvls[g + 1], prof.ws10ms));
+                        }
+                        const cIdx = pt.r * grid.cols + pt.c;
+                        cells[cIdx].capWByTime[t] = weights;
+                        if (t === activeTimeIdx) cells[cIdx].capW = weights;
+                    }
+                }
+
+                if (mySeq !== capsFetchSeq) return;
+                cappingGridData = {
+                    isGlobal: Boolean(grid.isGlobal),
+                    cacheDate: getTodayBkkStr(),
+                    windRoundKey: getCurrentWindRoundKey(),
+                    workerUpdatedAt: workerJson?.surface?.updatedAt || window.ECD_MASTER_CACHE?.SURFACE_DATABANK?.updatedAt || window.ECD_MASTER_CACHE?.LAYER_SLOTS?.[900]?.payload?.updatedAt || null,
+                    latMin: grid.latMin,
+                    latMax: grid.latMax,
+                    lonMin: grid.lonMin,
+                    lonMax: grid.lonMax,
+                    dLat: grid.dLat,
+                    dLon: grid.dLon,
+                    rows: grid.rows,
+                    cols: grid.cols,
+                    fetchedAt: Date.now(),
+                    timesMs,
+                    activeTimeIdx,
+                    timeLabel: formatTimeSlotBkk(timesMs[activeTimeIdx]),
+                    cells
+                };
+                cappingTileCache.clear();
+                window.__cachedCappingGrid = null;
+                try {
+                    const packed = {
+                        ...cappingGridData,
+                        cells: cells.map(c => ({
+                            lat: c.lat,
+                            lon: c.lon,
+                            p: (c.capWByTime || [c.capW]).map(packCapWeightsRow)
+                        }))
+                    };
+                    localStorage.setItem(CAPPING_CACHE_KEY, JSON.stringify(packed));
+                } catch (_) {}
+                drawCapping8GapsCanvas();
+            } catch (err) {
+                console.warn('[8G Capping]', err);
+                if (capStatusLine) capStatusLine.textContent = `คำนวณ 8G ไม่สำเร็จ: ${err?.message || 'error'}`;
+            } finally {
+                isFetchingCaps = false;
+                if (btnFetchCaps) {
+                    btnFetchCaps.disabled = false;
+                    btnFetchCaps.textContent = '☁️ อัปเดต 8G';
+                }
+            }
+        }
+
+        function formatTimeSlotBkk(ms) {
+            if (ms === null || ms === undefined || ms === '') return '--/-- --:--';
+            const d = new Date(ms);
+            if (Number.isNaN(d.getTime())) return String(ms);
+            const bkk = new Date(d.getTime() + 7 * 3600000);
+            const days = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+            const dd = String(bkk.getUTCDate()).padStart(2, '0');
+            const mm = String(bkk.getUTCMonth() + 1).padStart(2, '0');
+            const hh = String(bkk.getUTCHours()).padStart(2, '0');
+            const min = String(bkk.getUTCMinutes()).padStart(2, '0');
+            return `${days[bkk.getUTCDay()]} ${dd}/${mm} ${hh}:${min} น.`;
+        }
+
+        function syncCappingFollowWindyStep() {
+            if (!cappingGridData?.timesMs?.length || !cappingGridData?.cells?.length) return false;
+            const windyNow = getActiveWindyState();
+            const targetMs = windyNow.ts;
+            if (!Number.isFinite(targetMs)) return false;
+            const targetIdx = findClosestTimeIndex(cappingGridData.timesMs, targetMs);
+            if (targetIdx === cappingGridData.activeTimeIdx) return false;
+            if (!cappingGridData.cells[0]?.capWByTime) return false;
+            cappingGridData.activeTimeIdx = targetIdx;
+            cappingGridData.timeLabel = formatTimeSlotBkk(cappingGridData.timesMs[targetIdx]);
+            for (let i = 0; i < cappingGridData.cells.length; i++) {
+                const c = cappingGridData.cells[i];
+                if (c.capWByTime && c.capWByTime[targetIdx]) c.capW = c.capWByTime[targetIdx];
+            }
+            return true;
+        }
+
+        function buildSingleCappingTileBlock(gIdx, zTile, wrappedTx, ty, grid, rows, cols, latMin, dLat, lonMin, dLon, isGlobal) {
+            const T = 96;
+            const off = document.createElement('canvas');
+            off.width = T;
+            off.height = T;
+            const octx = off.getContext('2d');
+            const imgData = octx.createImageData(T, T);
+            const pxData = imgData.data;
+            const n = Math.pow(2, zTile);
+            const capGrid = grid[gIdx];
+            // สเกลเรนโบว์เดียวกับ 6G: Inversion (ม่วง) / Iso (น้ำเงิน) / Cap (เขียวเหลือง) / Mix (แดง)
+            const weightToColor = (w) => {
+                if (w >= 0.90) return [139, 92, 246, 255];    // Inversion: ม่วง 100%
+                if (w >= 0.70) return [37, 99, 235, 204];     // Iso: น้ำเงิน 80%
+                if (w >= 0.50) return [128, 189, 54, 153];    // Cap: เขียวเหลือง 60%
+                return [239, 68, 68, 102];                    // Mix: แดง 40%
+            };
+
+            for (let py = 0; py < T; py++) {
+                const v = (ty + (py + 0.5) / T) / n;
+                const mercN = Math.PI * (1 - 2 * v);
+                const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(mercN) - Math.exp(-mercN)));
+                const gr = Math.max(0, Math.min(rows - 1.0001, (lat - latMin) / dLat));
+                const r0 = Math.floor(gr), r1 = Math.min(rows - 1, r0 + 1), kr = gr - r0;
+
+                for (let px = 0; px < T; px++) {
+                    const u = (wrappedTx + (px + 0.5) / T) / n;
+                    let c0, c1, kc;
+                    if (isGlobal) {
+                        const gc = u * cols;
+                        c0 = Math.floor(gc) % cols;
+                        if (c0 < 0) c0 += cols;
+                        c1 = (c0 + 1) % cols;
+                        kc = gc - Math.floor(gc);
+                    } else {
+                        const lon = u * 360 - 180;
+                        const lonMax = lonMin + (cols - 1) * dLon;
+                        const latMax = latMin + (rows - 1) * dLat;
+                        if (lat < latMin || lat > latMax || lon < lonMin || lon > lonMax) continue;
+                        const gc = Math.max(0, Math.min(cols - 1.0001, (lon - lonMin) / dLon));
+                        c0 = Math.floor(gc);
+                        c1 = Math.min(cols - 1, c0 + 1);
+                        kc = gc - c0;
+                    }
+
+                    const c00 = weightToColor(capGrid[r0][c0]);
+                    const c01 = weightToColor(capGrid[r0][c1]);
+                    const c10 = weightToColor(capGrid[r1][c0]);
+                    const c11 = weightToColor(capGrid[r1][c1]);
+                    const w00 = (1 - kc) * (1 - kr), w01 = kc * (1 - kr), w10 = (1 - kc) * kr, w11 = kc * kr;
+
+                    const idx = (py * T + px) * 4;
+                    pxData[idx]     = Math.round(c00[0] * w00 + c01[0] * w01 + c10[0] * w10 + c11[0] * w11);
+                    pxData[idx + 1] = Math.round(c00[1] * w00 + c01[1] * w01 + c10[1] * w10 + c11[1] * w11);
+                    pxData[idx + 2] = Math.round(c00[2] * w00 + c01[2] * w01 + c10[2] * w10 + c11[2] * w11);
+                    pxData[idx + 3] = Math.max(0, Math.min(255, Math.round(c00[3] * w00 + c01[3] * w01 + c10[3] * w10 + c11[3] * w11)));
+                }
+            }
+            octx.putImageData(imgData, 0, 0);
+            return off;
+        }
+
+        function drawCapping8GapsCanvas() {
+            if (!capping8GapsCanvas) return;
+            const anyChecked = chkCaps.some(c => Boolean(c?.checked));
+            if (!isStack || !anyChecked) {
+                const ctxClear = capping8GapsCanvas.getContext('2d');
+                if (ctxClear && capping8GapsCanvas.width && capping8GapsCanvas.height) {
+                    ctxClear.setTransform(1, 0, 0, 1, 0, 0);
+                    ctxClear.clearRect(0, 0, capping8GapsCanvas.width, capping8GapsCanvas.height);
+                }
+                updateCappingVisibility();
+                return;
+            }
+
+            const w = dashboard.clientWidth;
+            const h = dashboard.clientHeight;
+            if (!w || !h) return;
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            const tw = Math.floor(w * dpr);
+            const th = Math.floor(h * dpr);
+            if (capping8GapsCanvas.width !== tw || capping8GapsCanvas.height !== th) {
+                capping8GapsCanvas.width = tw;
+                capping8GapsCanvas.height = th;
+            }
+            const ctx = capping8GapsCanvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, w, h);
+
+            if (!cappingGridData?.cells?.length) return;
+            if (capStatusLine) {
+                const activeCount = chkCaps.filter(c => Boolean(c?.checked)).length;
+                capStatusLine.textContent = `ฝาชี ${activeCount}/8 ชั้น · ${cappingGridData.timeLabel || ''} · ฟ้าเข้ม=Inversion`;
+            }
+
+            const proj = getExactBaseOrTier1Projection();
+            const vp = getActiveViewportBoundsCenter();
+            const latMin = cappingGridData.latMin ?? 5.8;
+            const latMax = cappingGridData.latMax ?? 20.5;
+            const lonMin = cappingGridData.lonMin ?? 97.4;
+            const lonMax = cappingGridData.lonMax ?? 105.5;
+            const rows = cappingGridData.rows ?? 19;
+            const cols = cappingGridData.cols ?? 13;
+            const dLat = cappingGridData.dLat ?? ((latMax - latMin) / Math.max(1, rows - 1));
+            const dLon = cappingGridData.dLon ?? (360.0 / Math.max(1, cols));
+            const isGlobal = Boolean(cappingGridData.isGlobal);
+
+            const gridDataSig = `cap|${cappingGridData.fetchedAt || ''}|t${cappingGridData.activeTimeIdx ?? 0}`;
+            let grid = window.__cachedCappingGrid;
+            if (!grid || window.__cachedCappingGridSig !== gridDataSig) {
+                grid = Array.from({ length: 8 }, () => Array.from({ length: rows }, () => new Float32Array(cols)));
+                cappingGridData.cells.forEach(cell => {
+                    const r = Math.round((cell.lat - latMin) / dLat);
+                    const c = Math.round((cell.lon - lonMin) / dLon);
+                    if (r >= 0 && r < rows && c >= 0 && c < cols) {
+                        for (let g = 0; g < 8; g++) grid[g][r][c] = (cell.capW && Number.isFinite(cell.capW[g])) ? cell.capW[g] : 0.4;
+                    }
+                });
+                window.__cachedCappingGrid = grid;
+                window.__cachedCappingGridSig = gridDataSig;
+            }
+
+            const zTile = Math.max(1, Math.min(12, Math.round(proj.zoom ?? 6)));
+            const n = Math.pow(2, zTile);
+            const b = vp?.bounds;
+            const wLon = b ? b.getWest() : (currentSyncedView.lng - 90);
+            const eLon = b ? b.getEast() : (currentSyncedView.lng + 90);
+            const sLat = b ? Math.max(-85.05, b.getSouth()) : -75;
+            const nLat = b ? Math.min(85.05, b.getNorth()) : 75;
+
+            const txMin = Math.floor(((wLon + 180) / 360) * n);
+            const txMax = Math.floor(((eLon + 180) / 360) * n);
+            const latToTy = (la) => {
+                const rad = (la * Math.PI) / 180;
+                return Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+            };
+            const tyMin = Math.max(0, Math.min(n - 1, latToTy(nLat)));
+            const tyMax = Math.max(0, Math.min(n - 1, latToTy(sLat)));
+
+            const masterCapOp = Math.max(0, Math.min(1, Number(capOpMaster?.value ?? 100) / 100));
+            if (masterCapOp <= 0.005) return;
+            ctx.imageSmoothingEnabled = true;
+            for (let g = 0; g < 8; g++) {
+                if (!chkCaps[g]?.checked) continue;
+                const op = (Number(capOpSliders[g]?.value ?? 50)) / 100;
+                if (op <= 0.01) continue;
+                ctx.globalAlpha = op * 0.34 * masterCapOp;
+                const baseKey = `${gridDataSig}|c${g}|${zTile}`;
+                for (let ty = tyMin; ty <= tyMax; ty++) {
+                    const tileNorth = tileYToLat(ty, n);
+                    const tileSouth = tileYToLat(ty + 1, n);
+                    for (let tx = txMin; tx <= txMax; tx++) {
+                        const wrappedTx = ((tx % n) + n) % n;
+                        const tileKey = `${baseKey}/${wrappedTx}/${ty}`;
+                        let tileCanvas = cappingTileCache.get(tileKey);
+                        if (!tileCanvas) {
+                            tileCanvas = buildSingleCappingTileBlock(g, zTile, wrappedTx, ty, grid, rows, cols, latMin, dLat, lonMin, dLon, isGlobal);
+                            if (cappingTileCache.size >= MAX_CAPPING_TILE_CACHE) {
+                                const oldestKey = cappingTileCache.keys().next().value;
+                                cappingTileCache.delete(oldestKey);
+                            }
+                            cappingTileCache.set(tileKey, tileCanvas);
+                        }
+                        const tileWest = (tx / n) * 360 - 180;
+                        const tileEast = ((tx + 1) / n) * 360 - 180;
+                        const pNW = proj.project(tileNorth, tileWest);
+                        const pSE = proj.project(tileSouth, tileEast);
+                        const drawW = pSE.x - pNW.x;
+                        const drawH = pSE.y - pNW.y;
+                        if (drawW > 0 && drawH > 0) {
+                            ctx.drawImage(tileCanvas, pNW.x, pNW.y, drawW + 0.6, drawH + 0.6);
+                        }
+                    }
+                }
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        btnFetchCaps?.addEventListener('click', () => fetchAndCompute8CappingGaps(1, false));
+
+        btnFetchGaps?.addEventListener('click', () => { fetchAndCompute6Gaps(1, false); if (chkCaps.some(c => Boolean(c?.checked))) fetchAndCompute8CappingGaps(1, false); });
 
         window.addEventListener('blur', () => { dropdownMenu.classList.remove('show'); offsetMenu.classList.remove('show'); opacityControl.classList.remove('show'); });
         window.addEventListener('message', (event) => {
@@ -3264,6 +4056,8 @@ window.THAILAND_77_PROVINCES = [
                     updateGapsZoomAvailability(d.zoom);
                     updateGapsVisibility();
                     drawVerticalGapsCanvas();
+                    updateCappingVisibility();
+                    drawCapping8GapsCanvas();
                     if (d.event === 'VIEW_UPDATE' && typeof scheduleGapsViewportCheck === 'function') {
                         scheduleGapsViewportCheck();
                     }
@@ -3284,14 +4078,15 @@ window.THAILAND_77_PROVINCES = [
         updateGapsZoomAvailability(currentSyncedView?.zoom);
         updateGapsVisibility();
         drawVerticalGapsCanvas();
-        window.addEventListener('resize', drawVerticalGapsCanvas);
+        window.addEventListener('resize', () => { drawVerticalGapsCanvas(); drawCapping8GapsCanvas(); });
         (function bindBaseMapRedrawSync() {
             let lastKey = '';
             let lastPosKey = '';
             setInterval(() => {
                 if (!isStack) return;
-                const anyChecked = chkGaps.some(c => Boolean(c?.checked));
-                if (!anyChecked) return;
+                const anyGaps = chkGaps.some(c => Boolean(c?.checked));
+                const anyCaps = chkCaps.some(c => Boolean(c?.checked));
+                if (!anyGaps && !anyCaps) return;
                 const { r4, r1 } = getSelectedTiers();
                 const ifr = document.getElementById(r4 || r1)?.querySelector('iframe');
                 const m = getMapInstance(ifr);
@@ -3300,11 +4095,13 @@ window.THAILAND_77_PROVINCES = [
                 const z = m.getZoom();
                 applyAutoBasemapForZoom(z);
                 const timeChanged = isFetchingGaps ? false : syncGapsFollowWindyStep();
+                const capTimeChanged = isFetchingCaps ? false : syncCappingFollowWindyStep();
                 const posKey = `${c.lat.toFixed(4)},${c.lng.toFixed(4)},${z}`;
-                const key = `${posKey},${gapsGridData?.activeTimeIdx ?? 0}`;
-                if (timeChanged || key !== lastKey) {
+                const key = `${posKey},${gapsGridData?.activeTimeIdx ?? 0},${cappingGridData?.activeTimeIdx ?? 0}`;
+                if (timeChanged || capTimeChanged || key !== lastKey) {
                     lastKey = key;
-                    drawVerticalGapsCanvas();
+                    if (anyGaps) drawVerticalGapsCanvas();
+                    if (anyCaps) drawCapping8GapsCanvas();
                 }
                 if (posKey !== lastPosKey) {
                     lastPosKey = posKey;
@@ -3319,21 +4116,39 @@ window.THAILAND_77_PROVINCES = [
                 if (isStack && chkGaps.some(c => Boolean(c?.checked)) && isGapsCacheExpired() && !isFetchingGaps) {
                     fetchAndCompute6Gaps();
                 }
+                if (isStack && chkCaps.some(c => Boolean(c?.checked)) && isCapsCacheExpired() && !isFetchingCaps) {
+                    fetchAndCompute8CappingGaps(1, false);
+                }
             }, 400);
         });
         setTimeout(() => {
             if (isStack && chkGaps.some(c => Boolean(c?.checked)) && isGapsCacheExpired() && !isFetchingGaps) {
                 fetchAndCompute6Gaps();
             }
+            if (isStack && chkCaps.some(c => Boolean(c?.checked)) && isCapsCacheExpired() && !isFetchingCaps) {
+                fetchAndCompute8CappingGaps(1, false);
+            }
         }, 700);
         setInterval(() => {
-            if (isStack && chkGaps.some(c => Boolean(c?.checked)) && isGapsCacheExpired() && !isFetchingGaps) {
-                fetchAndCompute6Gaps();
+            if (isStack && isGapsCacheExpired() && !isFetchingGaps) {
+                const anyGapOn = chkGaps.some(c => Boolean(c?.checked));
+                fetchAndCompute6Gaps(1, !anyGapOn);
+            }
+            if (isStack && isCapsCacheExpired() && !isFetchingCaps) {
+                const anyCapOn = chkCaps.some(c => Boolean(c?.checked));
+                fetchAndCompute8CappingGaps(1, !anyCapOn);
             }
         }, 60 * 1000);
         syncBaseLayerToggles();
         updateGapsVisibility();
         drawVerticalGapsCanvas();
+        updateCappingVisibility();
+        drawCapping8GapsCanvas();
+        setTimeout(() => {
+            if (isStack && chkCaps.some(c => Boolean(c?.checked)) && !cappingGridData && !isFetchingCaps) {
+                fetchAndCompute8CappingGaps(1, false);
+            }
+        }, 900);
 
     </script>
 </body>

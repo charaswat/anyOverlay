@@ -897,13 +897,13 @@
 
     <section id="tmdForecastSection" class="tmd-forecast-section">
         <div class="panel-header" style="margin-bottom:0;">
-            <h2>📋 พื้นที่ครอบคลุม &amp; คำทำนายลักษณะภูมิอากาศ (3D Wormhole)</h2>
+            <h2>📋 พื้นที่ครอบคลุม &amp; พยากรณ์อากาศ (3D Wormhole)</h2>
             <span id="tmdForecastMeta" class="meta-text">แปลผลอัตโนมัติจากรูหนอน 3 มิติ + Data Bank</span>
         </div>
         <div id="tmdForecastCards" class="tmd-forecast-cards">
             <div id="singleForecastBox" class="tmd-forecast-box">
                 <div class="tmd-forecast-row"><strong>พื้นที่ครอบคลุม:</strong> รอเลือกพื้นที่หรือกดคำนวณ</div>
-                <div class="tmd-forecast-row"><strong>คำทำนาย:</strong> กด "⚡ คำนวณ Wormhole Tensor" เพื่อแปลผลรูหนอน 3 มิติ</div>
+                <div class="tmd-forecast-row"><strong>พยากรณ์อากาศ:</strong> กด "⚡ คำนวณ Wormhole Tensor" เพื่อแปลผลรูหนอน 3 มิติ</div>
             </div>
             <div id="dualForecastBoxA" class="tmd-forecast-box" style="display:none;"></div>
             <div id="dualForecastBoxB" class="tmd-forecast-box" style="display:none;"></div>
@@ -1378,9 +1378,15 @@ async function fetchOpenMeteoBatch(grid, bottomLevel, hourOffset) {
     const avgTemp2m = avgHourlyField('temperature_2m');
     const dataBankEntry = {
         temp2m: avgTemp2m,
+        rh2m: avgHourlyField('relative_humidity_2m'),
+        vis: avgHourlyField('visibility'),
         cloudCover: avgHourlyField('cloud_cover'),
+        cloudLow: avgHourlyField('cloud_cover_low'),
+        cloudMid: avgHourlyField('cloud_cover_mid'),
+        cloudHigh: avgHourlyField('cloud_cover_high'),
         rain: avgHourlyField('rain'),
-        precipitation: avgHourlyField('rain'),
+        showers: avgHourlyField('showers'),
+        precipitation: avgHourlyField('precipitation') ?? avgHourlyField('rain'),
         elevation: avgElevation,
         timeLabel: times[timeIdx] || 'ล่าสุด'
     };
@@ -2407,6 +2413,18 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
     if (!targetCanvas || !targetCanvas.parentElement) return;
     const camState = (targetCanvas === aglCanvas) ? aglBoxCam : aglBoxCamB;
     attachAglBox3DControls(targetCanvas, camState);
+    if (!camState.dragging) {
+        camState.yaw += 0.0045;
+    }
+    if (!wormholeAnimStarted) {
+        wormholeAnimStarted = true;
+        const loop = () => {
+            redrawActive3DSims();
+            redrawActiveAglWindows();
+            requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+    }
 
     const rect = targetCanvas.parentElement.getBoundingClientRect();
     if (rect.width < 10 || rect.height < 10) return;
@@ -2458,32 +2476,33 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
 
     const t110Val = tmpC(inv.t1000, 1000, 300);
     const t500Val = tmpC(inv.t950, 950, 500);
-    const interpT = (zTarget) => (typeof t110Val === 'number' && typeof t500Val === 'number')
-        ? t110Val + (t500Val - t110Val) * ((zTarget - 110) / 390)
-        : (t110Val ?? t500Val);
-    const t180Val = (typeof inv.t180m === 'number') ? inv.t180m : interpT(180);
-    const t320Val = (typeof inv.t975 === 'number') ? inv.t975 : interpT(320);
+    const t1000Val = tmpC(inv.t900, 900, 1000);
+    const t1500Val = tmpC(inv.t850, 850, 1000);
+    const interpLin = (a, b, frac) => (typeof a === 'number' && typeof b === 'number') ? a + (b - a) * frac : (a ?? b);
+    const t320Val = (typeof inv.t975 === 'number') ? inv.t975 : interpLin(t110Val, t500Val, (320 - 110) / 390);
+    const t1200Val = (typeof inv.t875 === 'number') ? inv.t875 : interpLin(t1000Val, t1500Val, (1200 - 1000) / 500);
 
     const ws110Val = spdKmh(wnd.ws1000, 1000);
     const ws500Val = spdKmh(wnd.ws950, 950);
     const wd110Val = dirDeg(wnd.wd1000, 1000);
     const wd500Val = dirDeg(wnd.wd950, 950);
-    const interpW = (a, b, zTarget) => (typeof a === 'number' && typeof b === 'number')
-        ? a + (b - a) * ((zTarget - 110) / 390)
-        : (a ?? b);
-    const ws180Val = (typeof wnd.ws180 === 'number') ? wnd.ws180 : interpW(ws110Val, ws500Val, 180);
-    const wd180Val = (typeof wnd.wd180 === 'number') ? wnd.wd180 : (wd110Val ?? wd500Val);
-    const ws320Val = (typeof wnd.ws975 === 'number') ? wnd.ws975 : interpW(ws110Val, ws500Val, 320);
+    const ws1000Val = spdKmh(wnd.ws900, 900);
+    const wd1000Val = dirDeg(wnd.wd900, 900);
+    const ws1500Val = spdKmh(wnd.ws850, 850);
+    const wd1500Val = dirDeg(wnd.wd850, 850);
+    const ws320Val = (typeof wnd.ws975 === 'number') ? wnd.ws975 : interpLin(ws110Val, ws500Val, (320 - 110) / 390);
     const wd320Val = (typeof wnd.wd975 === 'number') ? wnd.wd975 : (wd500Val ?? wd110Val);
+    const ws1200Val = (typeof wnd.ws875 === 'number') ? wnd.ws875 : interpLin(ws1000Val, ws1500Val, (1200 - 1000) / 500);
+    const wd1200Val = (typeof wnd.wd875 === 'number') ? wnd.wd875 : (wd1000Val ?? wd1500Val);
 
-    // 11 ระดับความสูงสำหรับ Thermocline (0 m -> 1,500 m)
+    // 11 ระดับความสูงจริงจาก GFS สำหรับ Thermocline (0 m -> 1,500 m)
     const thermoLevels = [
-        { z: 1500, p: 850,  label: '1,500 m', t: tmpC(inv.t850, 850, 1000) },
-        { z: 1000, p: 900,  label: '1,000 m', t: tmpC(inv.t900, 900, 1000) },
+        { z: 1500, p: 850,  label: '1,500 m', t: t1500Val },
+        { z: 1200, p: 875,  label: '1,200 m', t: t1200Val },
+        { z: 1000, p: 900,  label: '1,000 m', t: t1000Val },
         { z: 725,  p: 925,  label: '725 m',   t: tmpC(inv.t925, 925, 500) },
         { z: 500,  p: 950,  label: '500 m',   t: t500Val },
         { z: 320,  p: 975,  label: '320 m',   t: t320Val },
-        { z: 180,  p: 992,  label: '180 m',   t: t180Val },
         { z: 110,  p: 1000, label: '110 m',   t: t110Val },
         { z: 80,   p: 1003, label: '80 m',    t: t80Fallback },
         { z: 10,   p: 1011, label: '10 m',    t: t10Fallback },
@@ -2491,18 +2510,18 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
         { z: 0,    p: 1013, label: '0 m',     t: tSurfFallback }
     ];
 
-    // 9 ชั้นลม (10 m -> 1,500 m) สำหรับ 8 แก๊ป:
-    // G1:10->80, G2:80->110, G3:110->180, G4:180->320, G5:320->500, G6:500->725, G7:725->1000, G8:1000->1500
+    // 9 ชั้นลมจริง (10 m -> 1,500 m) สำหรับ 8 แก๊ป:
+    // G1:10->80, G2:80->110, G3:110->320, G4:320->500, G5:500->725, G6:725->1000, G7:1000->1200, G8:1200->1500
     const windLayerSpecs = [
         { z: 10,   p: 1011, hpa: 1000, scaleU: 0.65, tCenter: t10Fallback,               wsCenter: spdKmh(wnd.ws10, 1000),   wdCenter: dirDeg(wnd.wd10, 1000),   label: '10 m' },
         { z: 80,   p: 1003, hpa: 1000, scaleU: 0.92, tCenter: t80Fallback,               wsCenter: spdKmh(wnd.ws80, 1000),   wdCenter: dirDeg(wnd.wd80, 1000),   label: '80 m' },
         { z: 110,  p: 1000, hpa: 1000, scaleU: 1.00, tCenter: t110Val,                   wsCenter: ws110Val,                 wdCenter: wd110Val,                 label: '110 m' },
-        { z: 180,  p: 992,  hpa: 1000, scaleU: 1.00, tCenter: t180Val,                   wsCenter: ws180Val,                 wdCenter: wd180Val,                 label: '180 m' },
         { z: 320,  p: 975,  hpa: 950,  scaleU: 1.00, tCenter: t320Val,                   wsCenter: ws320Val,                 wdCenter: wd320Val,                 label: '320 m' },
         { z: 500,  p: 950,  hpa: 950,  scaleU: 1.00, tCenter: t500Val,                   wsCenter: ws500Val,                 wdCenter: wd500Val,                 label: '500 m' },
         { z: 725,  p: 925,  hpa: 925,  scaleU: 1.00, tCenter: tmpC(inv.t925, 925, 500),   wsCenter: spdKmh(wnd.ws925, 925),   wdCenter: dirDeg(wnd.wd925, 925),   label: '725 m' },
-        { z: 1000, p: 900,  hpa: 900,  scaleU: 1.00, tCenter: tmpC(inv.t900, 900, 1000),  wsCenter: spdKmh(wnd.ws900, 900),   wdCenter: dirDeg(wnd.wd900, 900),   label: '1,000 m' },
-        { z: 1500, p: 850,  hpa: 850,  scaleU: 1.00, tCenter: tmpC(inv.t850, 850, 1000),  wsCenter: spdKmh(wnd.ws850, 850),   wdCenter: dirDeg(wnd.wd850, 850),   label: '1,500 m' }
+        { z: 1000, p: 900,  hpa: 900,  scaleU: 1.00, tCenter: t1000Val,                  wsCenter: ws1000Val,                wdCenter: wd1000Val,                label: '1,000 m' },
+        { z: 1200, p: 875,  hpa: 850,  scaleU: 1.00, tCenter: t1200Val,                  wsCenter: ws1200Val,                wdCenter: wd1200Val,                label: '1,200 m' },
+        { z: 1500, p: 850,  hpa: 850,  scaleU: 1.00, tCenter: t1500Val,                  wsCenter: ws1500Val,                wdCenter: wd1500Val,                label: '1,500 m' }
     ];
 
     const N7 = 7;
@@ -2659,33 +2678,73 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
     ctx.fillStyle = '#fbbf24';
     ctx.fillText('Thermocline (°C)', leftX + 4, padTop - 6);
     ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 8.5px sans-serif';
+    ctx.fillText('--- wind (km/h)', leftX + 106, padTop - 6);
+    ctx.font = 'bold 10px sans-serif';
+    ctx.fillStyle = '#38bdf8';
     ctx.fillText('7×7 · 8-Gap BRN Wormhole (ลากหมุน)', rightX + 4, padTop - 6);
 
-    // เส้นระดับความสูง (Log Scale)
+    const BAND_STYLES = {
+        TRUE_INVERSION: { fill: 'rgba(239, 68, 68, 0.22)', stroke: 'rgba(248, 113, 113, 0.92)', line: 'rgba(248, 113, 113, 0.45)', text: '#fca5a5', tag: 'Inversion',  pColor: 'rgba(248, 113, 113, 0.92)', speedMult: 0.10 },
+        ISOTHERMAL:     { fill: 'rgba(249, 115, 22, 0.20)', stroke: 'rgba(251, 146, 60, 0.90)',  line: 'rgba(251, 146, 60, 0.45)',  text: '#fdba74', tag: 'Isothermal', pColor: 'rgba(251, 146, 60, 0.90)',  speedMult: 0.18 },
+        WEAK_CAP:       { fill: 'rgba(250, 204, 21, 0.14)', stroke: 'rgba(253, 224, 71, 0.82)',  line: 'rgba(253, 224, 71, 0.40)',  text: '#fde047', tag: 'Weak Cap',   pColor: 'rgba(250, 204, 21, 0.88)',  speedMult: 0.42 },
+        MIXING:         { fill: null,                        stroke: 'rgba(56, 189, 248, 0.45)',  line: 'rgba(56, 189, 248, 0.22)',  text: '#7dd3fc', tag: 'Mixing',     pColor: 'rgba(56, 189, 248, 0.85)',  speedMult: 1.00 }
+    };
+
+    // === ตรวจจับและรวมชั้นที่สถานะเดียวกันติดกัน (เช่น 110→320→500m เป็น CAP แบนด์เดียว ไม่ตีเส้นประซ้ำซ้อน) ===
+    const thermoBands = [];
+    gaps6.forEach((g) => {
+        if (g.status !== 'TRUE_INVERSION' && g.status !== 'ISOTHERMAL' && g.status !== 'WEAK_CAP') return;
+        const prev = thermoBands[thermoBands.length - 1];
+        if (prev && prev.status === g.status && prev.topZ === g.botZ) {
+            prev.topZ = g.topZ;
+            prev.ri = Math.max(prev.ri, g.meanBrn);
+        } else {
+            thermoBands.push({ botZ: g.botZ, topZ: g.topZ, status: g.status, ri: g.meanBrn, slope: g.slopePer100m });
+        }
+    });
+    const isDoubleInv = thermoBands.length >= 2;
+    let inversionBaseZ = thermoBands.length ? Math.min(...thermoBands.map(b => b.botZ)) : null;
+    let inversionTopZ = thermoBands.length ? Math.max(...thermoBands.map(b => b.topZ)) : null;
+    if (targetCanvas === aglCanvas) window.__lastWormholeBands = thermoBands;
+    else window.__lastWormholeBandsB = thermoBands;
+
+    // เส้นระดับความสูง (Log Scale) — ไม่ตีเส้นประทับข้างในแบนด์ที่รวมแล้ว ให้เห็นเป็นแบนด์ใครแบนด์มันชัดเจน
+    const bandRank = { TRUE_INVERSION: 3, ISOTHERMAL: 2, WEAK_CAP: 1 };
     thermoLevels.forEach((lvl) => {
         const y = yForZ(lvl.z);
-        ctx.beginPath();
-        ctx.moveTo(leftX, y);
-        ctx.lineTo(leftX + panelW, y);
-        ctx.strokeStyle = (lvl.z === 0 || lvl.z === 10 || lvl.z === 80 || lvl.z === 500 || lvl.z === 1000)
-            ? 'rgba(154, 164, 178, 0.25)'
-            : 'rgba(154, 164, 178, 0.12)';
-        ctx.setLineDash([3, 3]);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        const insideBand = thermoBands.some(b => lvl.z > b.botZ && lvl.z < b.topZ);
+        const edgeBands = thermoBands.filter(b => lvl.z === b.botZ || lvl.z === b.topZ);
+        edgeBands.sort((a, b) => (bandRank[b.status] || 0) - (bandRank[a.status] || 0));
+        const topEdge = edgeBands[0] || null;
+        const st = topEdge ? BAND_STYLES[topEdge.status] : null;
 
-        ctx.fillStyle = (lvl.z === 500) ? '#fde047' : '#9aa4b2';
-        ctx.font = 'bold 9.5px monospace';
+        if (!insideBand) {
+            ctx.beginPath();
+            ctx.moveTo(leftX, y);
+            ctx.lineTo(leftX + panelW, y);
+            ctx.strokeStyle = st
+                ? st.line
+                : ((lvl.z === 0 || lvl.z === 10 || lvl.z === 80 || lvl.z === 500 || lvl.z === 1000)
+                    ? 'rgba(154, 164, 178, 0.22)'
+                    : 'rgba(154, 164, 178, 0.10)');
+            ctx.setLineDash([3, 3]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        ctx.fillStyle = st ? st.text : '#9aa4b2';
+        ctx.font = st ? 'bold 10px monospace' : 'bold 9.5px monospace';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
         ctx.fillText(lvl.label, leftX - 6, y);
     });
-
-    const colorForSpeed = (ws, brn) => {
-        if ((brn != null && brn > 1.0) || ws < 5) return 'rgba(239, 68, 68, 0.88)';
-        if ((brn != null && brn > 0.25) || ws < 9) return 'rgba(250, 204, 21, 0.85)';
-        if (ws < 15) return 'rgba(56, 189, 248, 0.82)';
-        return 'rgba(34, 197, 94, 0.85)';
+    const colorForSpeed = (ws, brn, status) => {
+        if (status && BAND_STYLES[status] && status !== 'MIXING') return BAND_STYLES[status].pColor;
+        if (brn != null && brn >= 1.0) return 'rgba(248, 113, 113, 0.90)';
+        if (brn != null && brn >= 0.25) return 'rgba(250, 204, 21, 0.85)';
+        if (ws >= 15) return 'rgba(74, 222, 128, 0.88)';
+        return 'rgba(56, 189, 248, 0.85)';
     };
 
     // === 1. ซีกซ้าย: Thermocline (°C) ===
@@ -2710,14 +2769,7 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
         ctx.fillText(`${tv.toFixed(0)}°`, tx, padTop + usableH + 5);
     }
 
-    // === ตรวจจับชั้นปิดฝาชีจริงจาก Lapse Rate + Ri (True Inversion / Isothermal / Weak Cap) ===
-    const thermoBands = gaps6
-        .filter(g => g.status === 'TRUE_INVERSION' || g.status === 'ISOTHERMAL')
-        .map(g => ({ botZ: g.botZ, topZ: g.topZ, status: g.status, ri: g.meanBrn, slope: g.slopePer100m }));
-    // รวมแบนด์ที่ติดกันหรือเก็บแยกแบนด์ชัดเจน (เช่น 500->725m และ 1000->1500m เป็น Double Inversion Band)
-    const isDoubleInv = thermoBands.length >= 2;
-    let inversionBaseZ = thermoBands.length ? Math.min(...thermoBands.map(b => b.botZ)) : null;
-    let inversionTopZ = thermoBands.length ? Math.max(...thermoBands.map(b => b.topZ)) : null;
+
 
     // วาดเส้น Thermocline ฝั่งซ้าย
     if (tVals.length >= 2) {
@@ -2756,18 +2808,76 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
         ctx.fillText('กด "คำนวณ" เพื่อ Plot อุณหภูมิ', leftX + panelW / 2, padTop + usableH / 2);
     }
 
+    // === 1b. เส้นประสีฟ้าความเร็วลมจริง (km/h) คู่บนกราฟ Thermocline ===
+    const wPts = windLayerSpecs.filter(l => typeof l.wsCenter === 'number');
+    if (wPts.length >= 2) {
+        const wVals = wPts.map(l => l.wsCenter);
+        const wMin = Math.max(0, Math.floor(Math.min(...wVals) - 2));
+        const wMax = Math.ceil(Math.max(...wVals) + 3);
+        const wSpan = Math.max(4, wMax - wMin);
+        const xForW = (w) => leftX + 12 + ((w - wMin) / wSpan) * (panelW - 44);
+
+        // สเกลลมสีฟ้าด้านบนกรอบซ้าย
+        ctx.font = '7.5px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        for (let i = 0; i <= 2; i++) {
+            const wv = wMin + (wSpan * i) / 2;
+            const wx = xForW(wv);
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+            ctx.fillText(`${wv.toFixed(0)}k`, wx, padTop + 10);
+        }
+
+        ctx.save();
+        // เส้นรองพื้นเข้มให้เส้นประสีฟ้าตัดชัดแม้ทับซ้อนเส้นอุณหภูมิ
+        ctx.beginPath();
+        wPts.forEach((lvl, idx) => {
+            const x = xForW(lvl.wsCenter);
+            const y = yForZ(lvl.z);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = 'rgba(13, 17, 23, 0.78)';
+        ctx.lineWidth = 3.4;
+        ctx.setLineDash([5, 3]);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        wPts.forEach((lvl) => {
+            const x = xForW(lvl.wsCenter);
+            const y = yForZ(lvl.z);
+            ctx.beginPath();
+            ctx.arc(x, y, 2.6, 0, Math.PI * 2);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fill();
+            if (lvl.z === 10 || lvl.z === 80 || lvl.z === 320 || lvl.z === 500 || lvl.z === 1200 || lvl.z === 1500) {
+                ctx.fillStyle = '#7dd3fc';
+                ctx.font = 'bold 7.5px monospace';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${lvl.wsCenter.toFixed(1)}`, x - 5, y);
+            }
+        });
+        ctx.restore();
+    }
+
     // === วาดแถบสีแดงเฉพาะเมื่อมี True Inversion หรือ Isothermal จริง (ไม่วาดหลอก) ===
     const bandsToDraw = thermoBands;
     bandsToDraw.forEach((b, idx) => {
+        const st = BAND_STYLES[b.status] || BAND_STYLES.TRUE_INVERSION;
         const yTop = yForZ(b.topZ);
         const yBot = yForZ(b.botZ);
         const bh = Math.max(8, yBot - yTop);
         ctx.save();
-        ctx.fillStyle = 'rgba(239, 68, 68, 0.20)';
+        ctx.fillStyle = st.fill;
         ctx.fillRect(leftX, yTop, panelW, bh);
         ctx.fillRect(rightX, yTop, panelW, bh);
 
-        ctx.strokeStyle = 'rgba(248, 113, 113, 0.85)';
+        ctx.strokeStyle = st.stroke;
         ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 3]);
         ctx.beginPath();
@@ -2778,12 +2888,9 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
         ctx.stroke();
         ctx.setLineDash([]);
 
-        if (bh >= 13) {
-            const kind = b.status === 'ISOTHERMAL' ? 'ISO' : 'INV';
-            const bTag = bandsToDraw.length >= 2
-                ? `${kind} ${idx + 1} (${b.botZ >= 1000 ? (b.botZ/1000).toFixed(0)+'k' : b.botZ}→${b.topZ >= 1000 ? (b.topZ/1000).toFixed(1)+'k' : b.topZ}m)`
-                : `${kind} (${b.botZ}→${b.topZ}m)`;
-            ctx.fillStyle = 'rgba(252, 165, 165, 0.92)';
+        if (bh >= 10) {
+            const bTag = `${st.tag} (${b.botZ >= 1000 ? (b.botZ/1000).toFixed(0)+'k' : b.botZ}→${b.topZ >= 1000 ? (b.topZ/1000).toFixed(1)+'k' : b.topZ}m)`;
+            ctx.fillStyle = st.text;
             ctx.font = 'bold 7.5px sans-serif';
             ctx.textBaseline = 'middle';
             ctx.textAlign = 'right';
@@ -2837,10 +2944,12 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
     for (let l = 0; l < grid7Layers.length; l++) {
         const layer = grid7Layers[l];
         const zN = zNormLayer(layer.z);
-        const inInvBand = bandsToDraw.some(b => layer.z >= b.botZ && layer.z <= b.topZ);
+        const touchingBands = bandsToDraw.filter(b => layer.z >= b.botZ && layer.z <= b.topZ);
+        const inInvBand = touchingBands.length > 0;
+        const bandSt = inInvBand ? (BAND_STYLES[touchingBands[0].status] || BAND_STYLES.TRUE_INVERSION) : null;
         const isMouth = l === 0 || l === grid7Layers.length - 1;
 
-        // กรอบสี่เหลี่ยม 7x7 เท่ากันทุกชั้น
+        // กรอบสี่เหลี่ยม 7x7 เท่ากันทุกชั้น (ปิดหัว-ท้ายบนล่างด้วยพื้นสีฟ้าแยกจากชั้นลม)
         ctx.beginPath();
         colCorners.forEach(([cx, cy], idx) => {
             const pt = projectWH(cx, cy, zN);
@@ -2848,14 +2957,21 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
             else ctx.lineTo(pt.x, pt.y);
         });
         ctx.closePath();
-        ctx.strokeStyle = inInvBand ? 'rgba(248, 113, 113, 0.85)' : (isMouth ? 'rgba(0, 229, 255, 0.65)' : 'rgba(121, 192, 255, 0.26)');
-        ctx.lineWidth = inInvBand ? 1.4 : 0.9;
+        if (isMouth) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.24)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.92)';
+            ctx.lineWidth = 1.6;
+        } else {
+            ctx.strokeStyle = bandSt ? bandSt.stroke : 'rgba(121, 192, 255, 0.26)';
+            ctx.lineWidth = inInvBand ? 1.4 : 0.9;
+        }
         ctx.stroke();
 
         // เส้นตาราง 7x7 (ชั้นล่างสุด บนสุด และชั้น Inversion)
         if (isMouth || inInvBand) {
-            ctx.strokeStyle = inInvBand ? 'rgba(248, 113, 113, 0.16)' : 'rgba(121, 192, 255, 0.12)';
-            ctx.lineWidth = 0.6;
+            ctx.strokeStyle = isMouth ? 'rgba(56, 189, 248, 0.30)' : (bandSt ? bandSt.line : 'rgba(248, 113, 113, 0.16)');
+            ctx.lineWidth = isMouth ? 0.75 : 0.6;
             for (let k = -2; k <= 2; k++) {
                 const f = k / 3;
                 const a1 = projectWH(f, -1, zN), a2 = projectWH(f, 1, zN);
@@ -2888,7 +3004,7 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
 
                 ctx.beginPath();
                 ctx.arc(p0.x, p0.y, (r === 3 && c === 3) ? 2.2 : 1.15, 0, Math.PI * 2);
-                ctx.fillStyle = (r === 3 && c === 3) ? '#ffd700' : colorForSpeed(cell.spdKmh, cellBrn);
+                ctx.fillStyle = (r === 3 && c === 3) ? '#ffd700' : colorForSpeed(cell.spdKmh, cellBrn, gRef?.status);
                 ctx.fill();
             }
         }
@@ -2904,8 +3020,9 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
         const cIdx = Math.min(6, Math.max(0, Math.round(((p.x + 1) * 0.5) * 6)));
         const cCell = gObj.cells[rIdx][cIdx];
 
-        const speedScale = Math.max(0.12, Math.min(1.5, cCell.wsAvg / 10));
-        const vertScale = Math.max(0.08, cCell.fStab);
+        const gSt = BAND_STYLES[gObj.status] || BAND_STYLES.MIXING;
+        const speedScale = Math.max(0.08, Math.min(1.5, cCell.wsAvg / 10)) * gSt.speedMult;
+        const vertScale = Math.max(0.04, cCell.fStab) * gSt.speedMult;
         p.x += cCell.uAvg * 0.00045 * speedScale + 0.00015 * speedScale * Math.sin(pulsePhase * 0.25 + p.phase);
         p.y += cCell.vAvg * 0.00045 * speedScale + 0.00015 * speedScale * Math.cos(pulsePhase * 0.20 + p.phase);
         p.z += cCell.wAvg * 0.0045 * vertScale + 0.00009 * speedScale * Math.sin(pulsePhase * 0.30 + p.phase);
@@ -2918,45 +3035,52 @@ function drawAglLayersWindow(targetCanvas = aglCanvas, profileObj = lastAglProfi
         const pt = projectWH(p.x * 0.90, p.y * 0.90, zMapped);
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, Math.max(1.1, 1.75 + pt.depth * 0.35), 0, Math.PI * 2);
-        ctx.fillStyle = colorForSpeed(cCell.wsAvg, cCell.brn);
+        ctx.fillStyle = colorForSpeed(cCell.wsAvg, cCell.brn, gObj.status);
         ctx.fill();
     });
 
-    // ตัวหนังสือ BRN 6 แก๊ป (ขนาดเล็ก 6.5px ชิดขวาสุด เพื่อเปิดพื้นที่ให้เห็นโครงสร้าง 3 มิติชัดเจน)
-    ctx.font = '6.5px monospace';
+    // ตัวหนังสือ BRN 8 แก๊ป สีเหลืองชัดเจน พร้อม Tag สถานะทั้ง 4 ระดับ
+    ctx.font = 'bold 7px monospace';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     const drawnLabelYs = [];
     gaps6.slice().reverse().forEach((g) => {
-        const yLabel = Math.max(padTop + 9, Math.min(padTop + usableH - 7, yForZ(g.midZ)));
-        if (drawnLabelYs.some(prevY => Math.abs(prevY - yLabel) < 11)) return;
+        let yLabel = Math.max(padTop + 8, Math.min(padTop + usableH - 7, yForZ(g.midZ)));
+        while (drawnLabelYs.some(prevY => Math.abs(prevY - yLabel) < 9.5) && yLabel < padTop + usableH - 7) {
+            yLabel += 9.5;
+        }
         drawnLabelYs.push(yLabel);
-        const arrow = g.meanW > 0.005 ? '↑' : (g.meanW < -0.005 ? '↓' : '·');
-        ctx.fillStyle = g.meanBrn >= 1.0 ? 'rgba(252, 165, 165, 0.85)' : (g.meanBrn > 0.25 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(125, 211, 252, 0.85)');
-        ctx.fillText(`G${g.idx}${arrow}Ri:${Math.min(99, g.meanBrn).toFixed(1)}`, rightX + panelW - 2, yLabel);
+        const stTag = BAND_STYLES[g.status]?.tag || 'Mixing';
+        const txt = `G${g.idx}·Ri:${Math.min(99, g.meanBrn).toFixed(1)}[${stTag}]`;
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = 'rgba(13, 17, 23, 0.88)';
+        ctx.strokeText(txt, rightX + panelW - 2, yLabel);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(txt, rightX + panelW - 2, yLabel);
     });
 
     // Legend สี & สรุป Double Inversion Band ด้านล่าง
-    ctx.font = '8px sans-serif';
+    ctx.font = '7.5px sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
-    ctx.fillStyle = '#fca5a5'; ctx.fillText('● Ri≥1.0 ปิดฝาชี', rightX, padTop + usableH + 5);
-    ctx.fillStyle = '#fde047'; ctx.fillText('● 0.25–1.0 อ่อน', rightX + 74, padTop + usableH + 5);
-    ctx.fillStyle = '#7dd3fc'; ctx.fillText('● <0.25 ระบายดี', rightX + 146, padTop + usableH + 5);
+    ctx.fillStyle = '#fca5a5'; ctx.fillText('■ Inversion', rightX, padTop + usableH + 5);
+    ctx.fillStyle = '#fdba74'; ctx.fillText('■ Isothermal', rightX + 56, padTop + usableH + 5);
+    ctx.fillStyle = '#fde047'; ctx.fillText('■ Weak Cap', rightX + 118, padTop + usableH + 5);
+    ctx.fillStyle = '#7dd3fc'; ctx.fillText('● Mixing', rightX + 174, padTop + usableH + 5);
 
     const pm1 = polMap?.[1];
-    const weakCaps = gaps6.filter(g => g.status === 'WEAK_CAP');
-    const g80 = gaps6[1];
-    const brnTxt = g80 ? `80→110m Ri=${g80.meanBrn.toFixed(2)}` : '';
-    const invStatus = isDoubleInv
-        ? `⚠️ Double Inversion (${thermoBands.map(b => b.botZ + '→' + b.topZ + 'm').join(', ')})`
-        : (thermoBands.length
-            ? `⚠️ ${thermoBands[0].status === 'ISOTHERMAL' ? 'Isothermal' : 'Inversion'} ${inversionBaseZ}→${inversionTopZ}m`
-            : (weakCaps.length
-                ? `🟡 Weak Cap (${weakCaps.map(w => w.botZ + '→' + w.topZ + 'm').join(', ')})`
-                : '✅ No Thermal Inversion (Mixing)'));
-    ctx.fillStyle = thermoBands.length ? '#fca5a5' : (weakCaps.length ? '#fde047' : '#86efac');
+    const invList = thermoBands.filter(g => g.status === 'TRUE_INVERSION');
+    const isoList = thermoBands.filter(g => g.status === 'ISOTHERMAL');
+    const capList = thermoBands.filter(g => g.status === 'WEAK_CAP');
+    const parts = [];
+    if (invList.length) parts.push(`🔴 Inversion(${invList.map(g => g.botZ + '→' + g.topZ + 'm').join(',')})`);
+    if (isoList.length) parts.push(`🟠 Isothermal(${isoList.map(g => g.botZ + '→' + g.topZ + 'm').join(',')})`);
+    if (capList.length) parts.push(`🟡 Weak Cap(${capList.map(g => g.botZ + '→' + g.topZ + 'm').join(',')})`);
+    const invStatus = parts.length ? parts.join(' · ') : '🟢 Mixing (ระบายอากาศดีทุกชั้น)';
+    ctx.fillStyle = invList.length ? '#fca5a5' : (isoList.length ? '#fdba74' : (capList.length ? '#fde047' : '#86efac'));
     ctx.font = '8.5px sans-serif';
+    const topGap = gaps6.slice().sort((a, b) => b.meanBrn - a.meanBrn)[0];
+    const brnTxt = topGap ? `Max G${topGap.idx} Ri=${Math.min(99, topGap.meanBrn).toFixed(1)}` : '';
     const pmTxt = pm1 != null ? `PM2.5: ${pm1.toFixed(1)} µg/m³ · ` : '';
     ctx.fillText(`${pmTxt}${invStatus} ${brnTxt ? '· ' + brnTxt : ''}`, leftX, H - 14);
 }
@@ -3156,7 +3280,7 @@ function renderForecastBoxHtml(boxEl, forecastObj) {
     boxEl.innerHTML =
         `<div class="tmd-zone-badge">📍 ${forecastObj.zoneLabel}</div>` +
         `<div class="tmd-forecast-row"><strong>พื้นที่ครอบคลุม:</strong> ${forecastObj.coverageText}</div>` +
-        `<div class="tmd-forecast-row"><strong>คำทำนาย:</strong> ${forecastObj.forecastText}</div>`;
+        `<div class="tmd-forecast-row"><strong>พยากรณ์อากาศ:</strong> ${forecastObj.forecastText}</div>`;
 }
 
 async function computeZoneTensor(lat, lon, rKm, bottomLevel, hourOffset, includeAq = false) {
@@ -3254,8 +3378,27 @@ async function runWormholeCalculation() {
             renderForecastBoxHtml(fcDualA, fcA);
             draw3DWormholeCube();
             drawAglLayersWindow();
-            fetchWorkerMetricsPoint(centerLat, centerLon, hourOffset).then(row => {
-                if (row) { window.__workerMetricsPoint = row; drawAglLayersWindow(); }
+            const mergeDualDbe = (baseRes, mr, bands) => ({
+                ...(baseRes?.dataBankEntry || {}),
+                rh2m: mr?.dryness?.rh2m ?? baseRes?.dataBankEntry?.rh2m ?? null,
+                vis: mr?.dryness?.vis ?? baseRes?.dataBankEntry?.vis ?? null,
+                cloudCover: mr?.precipCloud?.cldt ?? baseRes?.dataBankEntry?.cloudCover ?? null,
+                cloudLow: mr?.precipCloud?.cldl ?? baseRes?.dataBankEntry?.cloudLow ?? null,
+                cloudMid: mr?.precipCloud?.cldm ?? baseRes?.dataBankEntry?.cloudMid ?? null,
+                cloudHigh: mr?.precipCloud?.cldh ?? baseRes?.dataBankEntry?.cloudHigh ?? null,
+                rain: mr?.precipCloud?.rain ?? baseRes?.dataBankEntry?.rain ?? null,
+                showers: mr?.precipCloud?.showers ?? baseRes?.dataBankEntry?.showers ?? null,
+                precipitation: mr?.precipCloud?.precip ?? baseRes?.dataBankEntry?.precipitation ?? null,
+                inversionBands: bands || []
+            });
+
+            fetchWorkerMetricsPoint(splitSpec.zone1.lat, splitSpec.zone1.lon, hourOffset).then(row => {
+                if (row) {
+                    window.__workerMetricsPoint = row;
+                    drawAglLayersWindow();
+                    const fcA2 = window.composeTmdForecast?.(splitSpec.zone1.label, resA, mergeDualDbe(resA, row, window.__lastWormholeBands), splitSpec.zone1.coverage);
+                    renderForecastBoxHtml(fcDualA, fcA2);
+                }
             });
 
             if (elDataSource?.value === 'live_api') {
@@ -3270,15 +3413,24 @@ async function runWormholeCalculation() {
             document.getElementById('aglWindowTitleB').textContent = `🌫️ ${splitSpec.zone2.label} — PM 2.5 & Thermal (+1 m → +1 km)`;
             document.getElementById('aglWindowMetaB').textContent = `PM 2.5: ${resB.aqRes?.pm25 != null ? resB.aqRes.pm25.toFixed(1) + ' µg/m³' : '--'} · T2m: ${resB.avgTemp2m != null ? resB.avgTemp2m.toFixed(1) + '°C' : '--'}`;
 
-            const fcB = window.composeTmdForecast?.(splitSpec.zone2.label, resB, resB.dataBankEntry, splitSpec.zone2.coverage);
-            renderForecastBoxHtml(fcDualB, fcB);
-
-            window.ECD_DATA_BANK?.saveSnapshot(splitSpec.zone1.label, { ...resA.dataBankEntry, wormhole: resA.core3D, forecast: fcA });
-            window.ECD_DATA_BANK?.saveSnapshot(splitSpec.zone2.label, { ...resB.dataBankEntry, wormhole: resB.core3D, forecast: fcB });
-
             window.__wormholeTensor3D = { T: resA.T, grid: resA.grid, core3D: resA.core3D, levelMap: resA.levelMap, aq: resA.aqRes, avgElevation: resA.avgElevation, timeLabel: resA.timeLabel, dual: { resA, resB } };
             redrawActive3DSims();
             redrawActiveAglWindows();
+
+            const fcB = window.composeTmdForecast?.(splitSpec.zone2.label, resB, mergeDualDbe(resB, window.__workerMetricsPointB, window.__lastWormholeBandsB), splitSpec.zone2.coverage);
+            renderForecastBoxHtml(fcDualB, fcB);
+
+            fetchWorkerMetricsPoint(splitSpec.zone2.lat, splitSpec.zone2.lon, hourOffset).then(rowB => {
+                if (rowB) {
+                    window.__workerMetricsPointB = rowB;
+                    redrawActiveAglWindows();
+                    const fcB2 = window.composeTmdForecast?.(splitSpec.zone2.label, resB, mergeDualDbe(resB, rowB, window.__lastWormholeBandsB), splitSpec.zone2.coverage);
+                    renderForecastBoxHtml(fcDualB, fcB2);
+                }
+            });
+
+            window.ECD_DATA_BANK?.saveSnapshot(splitSpec.zone1.label, { ...resA.dataBankEntry, wormhole: resA.core3D, forecast: fcA });
+            window.ECD_DATA_BANK?.saveSnapshot(splitSpec.zone2.label, { ...resB.dataBankEntry, wormhole: resB.core3D, forecast: fcB });
             setStatus(`คำนวณ Dual 2 ชั้น (${splitSpec.zone1.label} / ${splitSpec.zone2.label}) สำเร็จ`, 'ok');
         } else {
             dualResultA = null;
@@ -3295,9 +3447,21 @@ async function runWormholeCalculation() {
             if (aglWinMeta) aglWinMeta.textContent = 'คลิกเลือกสารจากแถบขวา';
 
             const res = await computeZoneTensor(centerLat, centerLon, radiusKm, bottomLevel, hourOffset, true);
-            const fc = window.composeTmdForecast?.(selectedAreaLabel || 'พื้นที่ที่เลือก', res, res.dataBankEntry, `${selectedAreaLabel || 'รอบจุดศูนย์กลาง'} (รัศมี ${Math.round(radiusKm)} กม.)`);
-            renderForecastBoxHtml(fcSingle, fc);
-            window.ECD_DATA_BANK?.saveSnapshot(selectedAreaLabel || `${centerLat.toFixed(2)},${centerLon.toFixed(2)}`, { ...res.dataBankEntry, wormhole: res.core3D, forecast: fc });
+            const covText = `${selectedAreaLabel || 'รอบจุดศูนย์กลาง'} (รัศมี ${Math.round(radiusKm)} กม.)`;
+            const areaLbl = selectedAreaLabel || 'พื้นที่ที่เลือก';
+            const buildMergedDbe = (mr) => ({
+                ...(res.dataBankEntry || {}),
+                rh2m: mr?.dryness?.rh2m ?? res.dataBankEntry?.rh2m ?? null,
+                vis: mr?.dryness?.vis ?? res.dataBankEntry?.vis ?? null,
+                cloudCover: mr?.precipCloud?.cldt ?? res.dataBankEntry?.cloudCover ?? null,
+                cloudLow: mr?.precipCloud?.cldl ?? res.dataBankEntry?.cloudLow ?? null,
+                cloudMid: mr?.precipCloud?.cldm ?? res.dataBankEntry?.cloudMid ?? null,
+                cloudHigh: mr?.precipCloud?.cldh ?? res.dataBankEntry?.cloudHigh ?? null,
+                rain: mr?.precipCloud?.rain ?? res.dataBankEntry?.rain ?? null,
+                showers: mr?.precipCloud?.showers ?? res.dataBankEntry?.showers ?? null,
+                precipitation: mr?.precipCloud?.precip ?? res.dataBankEntry?.precipitation ?? null,
+                inversionBands: window.__lastWormholeBands || []
+            });
 
             window.__wormholeTensor3D = { T: res.T, grid: res.grid, core3D: res.core3D, levelMap: res.levelMap, aq: res.aqRes, avgElevation: res.avgElevation, timeLabel: res.timeLabel };
             renderResults(res);
@@ -3305,8 +3469,18 @@ async function runWormholeCalculation() {
             renderAglDispersionProfile(res.aqRes, res.T, res.levelsAsc, res.core3D, res.avgElevation, bottomLevel, res.avgTemp2m);
             redrawActive3DSims();
             redrawActiveAglWindows();
+
+            const fc = window.composeTmdForecast?.(areaLbl, res, buildMergedDbe(window.__workerMetricsPoint), covText);
+            renderForecastBoxHtml(fcSingle, fc);
+            window.ECD_DATA_BANK?.saveSnapshot(selectedAreaLabel || `${centerLat.toFixed(2)},${centerLon.toFixed(2)}`, { ...res.dataBankEntry, wormhole: res.core3D, forecast: fc });
+
             fetchWorkerMetricsPoint(centerLat, centerLon, hourOffset).then(row => {
-                if (row) { window.__workerMetricsPoint = row; redrawActiveAglWindows(); }
+                if (row) {
+                    window.__workerMetricsPoint = row;
+                    redrawActiveAglWindows();
+                    const fcUpdated = window.composeTmdForecast?.(areaLbl, res, buildMergedDbe(row), covText);
+                    renderForecastBoxHtml(fcSingle, fcUpdated);
+                }
             });
             setStatus('คำนวณ Tensor 3D (x,y,z) สำเร็จ', 'ok');
         }

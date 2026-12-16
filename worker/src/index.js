@@ -51,9 +51,9 @@ const EXTRA_VARS_BY_LAYER = {
     cldh: 'cloud_cover_high'
   },
   700: {
-    t180: 'temperature_180m',
-    ws180: 'wind_speed_180m',
-    wd180: 'wind_direction_180m',
+    t875: 'temperature_875hPa',
+    ws875: 'wind_speed_875hPa',
+    wd875: 'wind_direction_875hPa',
     t975: 'temperature_975hPa',
     ws975: 'wind_speed_975hPa',
     wd975: 'wind_direction_975hPa'
@@ -203,7 +203,7 @@ function buildMetricRow(row, hourIdx = null) {
       t2m: pick(s, 't2m'),
       t80m: pick(s, 't80'),
       t1000: pick(l1000, 't'),
-      t180m: pick(s, 't180'),
+      t875: pick(s, 't875'),
       t975: pick(s, 't975'),
       t950: pick(l950, 't'),
       t925: pick(l925, 't'),
@@ -224,8 +224,8 @@ function buildMetricRow(row, hourIdx = null) {
       shear_80_10: sliceValue(shear_80_10, hourIdx),
       ws1000: pick(l1000, 'ws'),
       wd1000: pick(l1000, 'wd'),
-      ws180: pick(s, 'ws180'),
-      wd180: pick(s, 'wd180'),
+      ws875: pick(s, 'ws875'),
+      wd875: pick(s, 'wd875'),
       ws975: pick(s, 'ws975'),
       wd975: pick(s, 'wd975'),
       ws950: pick(l950, 'ws'),
@@ -703,8 +703,8 @@ export default {
         time: hourIdx !== null ? matrix.times?.[hourIdx] : undefined,
         times: hourIdx === null ? matrix.times : undefined,
         schema: {
-          inversion: ['tSurface', 't2m', 't80m', 't1000', 't180m', 't975', 't950', 't925', 't900', 't850', 't700', 'deltaT_80_2', 'deltaT_80_sfc', 'deltaT_950_2', 'deltaT_925_2'],
-          wind: ['ws10', 'wd10', 'wg10', 'ws80', 'wd80', 'shear_80_10', 'ws1000', 'wd1000', 'ws180', 'wd180', 'ws975', 'wd975', 'ws950', 'wd950', 'ws925', 'wd925', 'ws900', 'wd900', 'ws850', 'wd850'],
+          inversion: ['tSurface', 't2m', 't80m', 't1000', 't975', 't875', 't950', 't925', 't900', 't850', 't700', 'deltaT_80_2', 'deltaT_80_sfc', 'deltaT_950_2', 'deltaT_925_2'],
+          wind: ['ws10', 'wd10', 'wg10', 'ws80', 'wd80', 'shear_80_10', 'ws1000', 'wd1000', 'ws975', 'wd975', 'ws875', 'wd875', 'ws950', 'wd950', 'ws925', 'wd925', 'ws900', 'wd900', 'ws850', 'wd850'],
           dryness: ['rh2m', 'td2m', 'tapp', 'vpd', 'et', 'et0', 'vis'],
           pressure: ['msl', 'sp'],
           precipCloud: ['rain', 'showers', 'precip', 'pop', 'snowfall', 'sdepth', 'wcode', 'cldt', 'cldl', 'cldm', 'cldh'],
